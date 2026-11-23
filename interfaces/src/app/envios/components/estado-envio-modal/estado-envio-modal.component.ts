@@ -1,0 +1,50 @@
+import { Component, ElementRef, signal, viewChild } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Envio, EstadoEnvio, textoEnvio } from '../../models/envio.model';
+
+interface FormularioEstado {
+  estado: FormControl<EstadoEnvio>;
+  notas: FormControl<string>;
+}
+
+@Component({
+  selector: 'app-estado-envio-modal',
+  imports: [ReactiveFormsModule],
+  templateUrl: './estado-envio-modal.component.html',
+  styleUrl: './estado-envio-modal.component.css',
+})
+export class EstadoEnvioModalComponent {
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+
+  readonly envio = signal<Envio | null>(null);
+  readonly mensaje = signal('');
+  readonly formulario = new FormGroup<FormularioEstado>({
+    estado: new FormControl<EstadoEnvio>('', { nonNullable: true, validators: [Validators.required] }),
+    notas: new FormControl('', { nonNullable: true }),
+  });
+
+  abrir(envio: Envio): void {
+    this.envio.set(envio);
+    this.mensaje.set('');
+    this.formulario.reset({ estado: '', notas: '' });
+    const dialogo = this.dialogo().nativeElement;
+    if (!dialogo.open) dialogo.showModal();
+  }
+
+  cerrar(): void {
+    this.dialogo().nativeElement.close();
+  }
+
+  guardar(): void {
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      return;
+    }
+
+    this.mensaje.set('La actualización de estado está pendiente de integración con Java.');
+  }
+
+  texto(valor: unknown): string {
+    return textoEnvio(valor, '—');
+  }
+}

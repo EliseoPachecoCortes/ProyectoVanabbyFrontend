@@ -1,0 +1,160 @@
+import { Component, computed, signal, viewChild } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { PagosModalsComponent, TipoModalPago } from './components/pagos-modals/pagos-modals.component';
+import { MetodoPago, Pago, TipoMetodoPago, VentaPago, monedaPago, normalizarPago } from './models/pago.model';
+
+type VistaPago = 'control' | 'nuevo' | 'exito' | 'corte' | 'cerrada';
+
+interface FormularioPago {
+  venta_id: FormControl<string>;
+  metodo_pago_id: FormControl<string>;
+  monto: FormControl<string | number>;
+  efectivo_recibido: FormControl<string | number>;
+  referencia_transferencia: FormControl<string>;
+  requiere_factura: FormControl<boolean>;
+  rfc: FormControl<string>;
+  razon_social: FormControl<string>;
+  uso_cfdi: FormControl<string>;
+}
+
+@Component({
+  selector: 'app-pagos',
+  imports: [ReactiveFormsModule, PagosModalsComponent],
+  templateUrl: './pagos.component.html',
+  styleUrl: './pagos.component.css',
+  host: { class: 'pagina-sistema pagina-pagos' },
+})
+export class PagosComponent {
+  private readonly modales = viewChild.required(PagosModalsComponent);
+
+  // La interfaz fuente no define consultas HTTP para estos catálogos.
+  readonly pagos = signal<Pago[]>([]);
+  readonly metodosPago = signal<MetodoPago[]>([]);
+  readonly ventas = signal<VentaPago[]>([]);
+  readonly vista = signal<VistaPago>('control');
+  readonly busqueda = signal('');
+  readonly filtroMetodo = signal('todos');
+  readonly mensajePago = signal('');
+  readonly metodoTipo = signal<TipoMetodoPago>('');
+  readonly requiereFactura = signal(false);
+  readonly ventaId = signal('');
+  readonly conteoReal = signal<string | number>('');
+  readonly efectivoEsperado = signal<number | null>(null);
+
+  readonly fechaActual = new Date();
+  readonly fechaIso = this.formatearFechaIso(this.fechaActual);
+  readonly fechaTexto = new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  }).format(this.fechaActual);
+
+  readonly pagosFiltrados = computed(() => {
+    const busqueda = normalizarPago(this.busqueda());
+    const metodo = this.filtroMetodo();
+    return this.pagos().filter((pago) => {
+      const contenido = normalizarPago([
+        pago.pago_id, pago.venta_id, pago.cliente, pago.fecha_hora, pago.metodo_pago, pago.monto,
+      ].join(' '));
+      return contenido.includes(busqueda)
+        && (metodo === 'todos' || String(pago.metodo_pago_id ?? '') === metodo);
+    });
+  });
+  readonly ventaSeleccionada = computed(() => {
+    const id = this.ventaId();
+    return this.ventas().find((venta) => String(venta.venta_id) === id) ?? null;
+  });
+
+  readonly formulario = new FormGroup<FormularioPago>({
+    venta_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    metodo_pago_id: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    monto: new FormControl<string | number>('', { nonNullable: true, validators: [Validators.required, Validators.min(0.01)] }),
+    efectivo_recibido: new FormControl<string | number>('', { nonNullable: true, validators: [Validators.min(0)] }),
+    referencia_transferencia: new FormControl('', { nonNullable: true }),
+    requiere_factura: new FormControl(false, { nonNullable: true }),
+    rfc: new FormControl('', { nonNullable: true }),
+    razon_social: new FormControl('', { nonNullable: true }),
+    uso_cfdi: new FormControl('G03', { nonNullable: true }),
+  });
+
+  ir(vista: VistaPago): void {
+    this.vista.set(vista);
+    if (vista === 'nuevo') {
+      this.mensajePago.set('');
+      this.metodoTipo.set('');
+      this.requiereFactura.set(false);
+      this.ventaId.set('');
+      this.formulario.reset({
+        venta_id: '', metodo_pago_id: '', monto: '', efectivo_recibido: '',
+        referencia_transferencia: '', requiere_factura: false, rfc: '',
+        razon_social: '', uso_cfdi: 'G03',
+      });
+    }
+  }
+
+  abrirModal(nombre: TipoModalPago): void {
+    this.modales().abrir(nombre);
+  }
+
+  actualizarBusqueda(evento: Event): void {
+    this.busqueda.set((evento.target as HTMLInputElement).value);
+  }
+
+  actualizarFiltro(evento: Event): void {
+    this.filtroMetodo.set((evento.target as HTMLSelectElement).value);
+  }
+
+  seleccionarVenta(evento: Event): void {
+    const ventaId = (evento.target as HTMLSelectElement).value;
+    this.ventaId.set(ventaId);
+    this.formulario.controls.venta_id.setValue(ventaId);
+  }
+
+  seleccionarMetodo(metodo: MetodoPago): void {
+    this.formulario.controls.metodo_pago_id.setValue(String(metodo.metodo_pago_id));
+    this.metodoTipo.set(metodo.tipo);
+  }
+
+  cambiarFactura(evento: Event): void {
+    const requiere = (evento.target as HTMLInputElement).checked;
+    this.requiereFactura.set(requiere);
+    this.formulario.controls.requiere_factura.setValue(requiere);
+  }
+
+  registrarPago(): void {
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+    }
+    this.mensajePago.set('El registro de pagos todavía no está conectado al backend.');
+  }
+
+  cambioEfectivo(): string {
+    const monto = this.formulario.controls.monto.value;
+    const recibido = this.formulario.controls.efectivo_recibido.value;
+    if (monto === '' || recibido === '') return '—';
+    const pago = Number(monto);
+    const efectivo = Number(recibido);
+    return Number.isFinite(pago) && Number.isFinite(efectivo) ? monedaPago(efectivo - pago) : '—';
+  }
+
+  actualizarConteo(evento: Event): void {
+    this.conteoReal.set((evento.target as HTMLInputElement).value);
+  }
+
+  diferenciaCaja(): string {
+    const conteo = this.conteoReal();
+    const esperado = this.efectivoEsperado();
+    if (conteo === '' || esperado === null) return '—';
+    const cantidad = Number(conteo);
+    return Number.isFinite(cantidad) ? monedaPago(cantidad - esperado) : '—';
+  }
+
+  moneda(valor: unknown): string {
+    return monedaPago(valor);
+  }
+
+  private formatearFechaIso(fecha: Date): string {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+  }
+}

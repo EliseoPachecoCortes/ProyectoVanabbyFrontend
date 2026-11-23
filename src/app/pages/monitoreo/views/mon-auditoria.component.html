@@ -1,0 +1,34 @@
+<section class="view" id="v-auditoria">
+  <button class="link-back" (click)="mon.ir('v-hub')">← Volver al Hub Principal</button>
+  <div class="row-between mb">
+    <span class="muted small"><i class='bi bi-shield-check' aria-hidden='true'></i> Registro inalterable · Todos los roles · Solo lectura</span>
+    <div class="row-gap"><span class="badge badge-red" id="contSensibles"><i class='bi bi-exclamation-triangle' aria-hidden='true'></i> {{ mon.sensiblesTotal() }} acciones sensibles hoy</span><button class="btn btn-outline" id="btnExportarBitacora" (click)="mon.exportarBitacora()"><i class='bi bi-box-arrow-up' aria-hidden='true'></i> Exportar bitácora</button></div>
+  </div>
+  <div class="filtros">
+    <input type="search" id="audBuscar" placeholder="Buscar usuario, acción..." [ngModel]="mon.audBuscar()" (ngModelChange)="mon.audBuscar.set($event)">
+    <select id="audRol" [ngModel]="mon.audRol()" (ngModelChange)="mon.audRol.set($event)"><option value="">Rol</option>@for (r of mon.roles(); track r) { <option>{{ r }}</option> }</select>
+    <select id="audModulo" [ngModel]="mon.audModulo()" (ngModelChange)="mon.audModulo.set($event)"><option value="">Módulo</option>@for (m of mon.modulos(); track m) { <option>{{ m }}</option> }</select>
+    <button class="btn btn-light" id="audSensibles" [class.activo]="mon.soloSensibles()" (click)="mon.soloSensibles.set(!mon.soloSensibles())"><i class='bi bi-exclamation-triangle' aria-hidden='true'></i> Acciones sensibles</button>
+    <input type="date" id="audFecha" [(ngModel)]="mon.audFecha">
+  </div>
+  <div class="card nopad">
+    <div class="row-between pad"><h3>Actividad del sistema</h3><span class="muted small" id="audResumen">13 Oct 2026 · Últimos movimientos · {{ mon.bitacoraFiltrada().length }} registros</span></div>
+    <table class="tabla"><thead><tr><th>Fecha/Hora</th><th>Usuario</th><th>Rol</th><th>Módulo</th><th>Acción realizada</th><th>Registro afectado</th><th>Modificación (anterior → nuevo)</th><th>IP</th><th>Dispositivo</th><th>Acción</th></tr></thead>
+      <tbody id="tbodyAud">
+        @for (b of mon.bitacoraFiltrada(); track b.id) {
+        <tr [class.sensible]="b.sensible">
+          <td>{{ b.fecha }}<br><small class="muted">{{ b.hora }} · #{{ b.id }}</small></td>
+          <td>{{ b.usuario }}</td><td>{{ b.rol }}</td><td>{{ b.modulo }}</td>
+          <td><span class="acc">{{ b.accion }}{{ b.sensible ? ' ▲' : '' }}</span></td>
+          <td class="link">{{ b.registro }}</td>
+          <td>{{ b.anterior }} → <b>{{ b.nuevo }}</b></td>
+          <td>{{ b.ip }}</td><td>{{ b.dispositivo }}</td>
+          <td><button class="btn-icon" title="Inspeccionar" (click)="mon.abrirInspeccion(b)"><i class='bi bi-eye' aria-hidden='true'></i></button></td>
+        </tr>
+        } @empty {
+        <tr><td colspan="10" class="muted" style="text-align:center;padding:24px">Sin resultados.</td></tr>
+        }
+      </tbody></table>
+    <p class="muted small pad"><i class='bi bi-info-circle' aria-hidden='true'></i> Las filas resaltadas identifican cambios de precio y cancelaciones de pago.</p>
+  </div>
+</section>

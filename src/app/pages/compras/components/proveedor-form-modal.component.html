@@ -1,0 +1,26 @@
+<vb-modal (cerrar)="cerrar.emit()">
+  <form class="modal" id="formProveedor" novalidate (ngSubmit)="guardar()">
+    <div class="modal__head"><span id="tituloProveedor">{{ proveedor() ? 'Editar Proveedor' : 'Agregar Nuevo Proveedor' }}</span><button type="button" (click)="cerrar.emit()">×</button></div>
+    <div class="modal__body">
+      <div class="form-grid">
+        <div class="field"><input name="nombre" placeholder="Nombre" required [(ngModel)]="f.nombre"><span class="error">{{ errores()['nombre'] }}</span></div>
+        <div class="field"><input name="telefono" placeholder="Teléfono" inputmode="numeric" [(ngModel)]="f.telefono"><span class="error">{{ errores()['telefono'] }}</span></div>
+        <div class="field"><input name="correo" type="email" placeholder="Correo" [(ngModel)]="f.correo"><span class="error">{{ errores()['correo'] }}</span></div>
+        <div class="field"><input name="colonia" placeholder="Colonia" [(ngModel)]="f.colonia"></div>
+        <div class="field"><input name="calle" placeholder="Calle" [(ngModel)]="f.calle"></div>
+        <div class="field"><input name="cp" placeholder="Código Postal" maxlength="5" [(ngModel)]="f.cp"></div>
+        <div class="field"><input name="numExt" placeholder="Número Exterior" [(ngModel)]="f.numExt"></div>
+        <div class="field"><input name="municipio" placeholder="Municipio" [(ngModel)]="f.municipio"></div>
+        <div class="field"><input name="numInt" placeholder="Número Interior" [(ngModel)]="f.numInt"></div>
+        <div class="field"><input name="estado" placeholder="Estado" [(ngModel)]="f.estado"></div>
+      </div>
+      <h3 class="center sub">Contacto y notas</h3>
+      <div class="field"><input name="contacto" placeholder="Nombre de contacto (opcional)" [(ngModel)]="f.contacto"></div>
+      <div class="field"><textarea name="notas" rows="3" placeholder="Notas (insumos que surte, horarios, condiciones...)" [(ngModel)]="f.notas"></textarea></div>
+    </div>
+    <div class="modal__foot">
+      <button type="button" class="btn btn-salmon" (click)="cerrar.emit()">Cancelar</button>
+      <button type="submit" class="btn btn-green">Guardar <i class="bi bi-check-lg" aria-hidden="true"></i></button>
+    </div>
+  </form>
+</vb-modal>

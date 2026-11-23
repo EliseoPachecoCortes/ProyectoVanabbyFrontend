@@ -1,157 +1,90 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnDestroy, OnInit, ViewEncapsulation, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Modal } from 'bootstrap';
+import { AuthService } from '../../core/auth/auth.service';
 import { BootstrapCssService } from '../../core/bootstrap-css.service';
+import { Insumo, InsumoForm } from '../../core/models/almacen.models';
+import { VanabbyService } from '../../core/vanabby.service';
+import { aISO, formatearFecha } from '../../core/utils/fechas';
+import { AlmacenService } from './almacen.service';
+import { EliminarInsumoModalComponent } from './components/eliminar-insumo-modal.component';
+import { InsumoDetalleComponent } from './components/insumo-detalle.component';
+import { InsumoFormComponent } from './components/insumo-form.component';
+import { InsumosListaComponent } from './components/insumos-lista.component';
+import { ResumenAlmacenComponent } from './components/resumen-almacen.component';
 
-type EstadoInsumo = 'Disponible' | 'Bajo' | 'Crítico';
 type Vista = 'listado' | 'detalle' | 'formulario';
 
-interface Insumo {
-  nombre: string;
-  categoria: string;
-  existencia: number;
-  unidad: string;
-  minimo: number;
-  caducidad: string;
-  estado: EstadoInsumo;
-}
-
-const FORMATO_FECHA = new Intl.DateTimeFormat('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
-
-function formatearFecha(fecha: string | Date | null | undefined): string {
-  if (!fecha) return 'No registrada';
-  if (fecha instanceof Date) return FORMATO_FECHA.format(fecha);
-  const [anio, mes, dia] = fecha.split('-').map(Number);
-  return FORMATO_FECHA.format(new Date(anio, mes - 1, dia));
-}
-
-function normalizarTexto(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
-
+/**
+ * CONTROLADOR de Almacén: decide qué vista se muestra y coordina servicio ↔ componentes.
+ * No contiene datos ni marcado de tablas/formularios (eso vive en components/ y en el servicio).
+ */
 @Component({
   selector: 'app-almacen',
-  imports: [FormsModule, RouterLink],
+  imports: [
+    RouterLink, ResumenAlmacenComponent, InsumosListaComponent, InsumoDetalleComponent,
+    InsumoFormComponent, EliminarInsumoModalComponent,
+  ],
   templateUrl: './almacen.page.html',
   styleUrl: './almacen.page.css',
   encapsulation: ViewEncapsulation.None,
 })
-export class AlmacenPage implements AfterViewInit, OnDestroy {
+export class AlmacenPage implements OnInit, OnDestroy {
   private bootstrapCss = inject(BootstrapCssService);
-  private router = inject(Router);
-
-  @ViewChild('modalEliminar', { static: true }) modalEliminarRef!: ElementRef<HTMLElement>;
-  private modalEliminar?: Modal;
-
-  readonly estilosEstado: Record<EstadoInsumo, string> = {
-    'Disponible': 'estado-disponible',
-    'Bajo': 'estado-bajo',
-    'Crítico': 'estado-critico',
-  };
-  readonly categorias = ['Harinas', 'Endulzantes', 'Lácteos', 'Huevos', 'Chocolates', 'Esencias', 'Otros'];
-  readonly unidades = [
-    { valor: 'kg', texto: 'Kilogramos (kg)' },
-    { valor: 'g', texto: 'Gramos (g)' },
-    { valor: 'L', texto: 'Litros (L)' },
-    { valor: 'ml', texto: 'Mililitros (ml)' },
-    { valor: 'pzas', texto: 'Piezas (pzas)' },
-  ];
-
-  readonly insumos: Insumo[] = [
-    { nombre: 'Harina de trigo', categoria: 'Harinas', existencia: 25, unidad: 'kg', minimo: 5, caducidad: '2026-11-15', estado: 'Disponible' },
-    { nombre: 'Azúcar refinada', categoria: 'Endulzantes', existencia: 4, unidad: 'kg', minimo: 5, caducidad: '2027-03-20', estado: 'Bajo' },
-    { nombre: 'Mantequilla sin sal', categoria: 'Lácteos', existencia: 2, unidad: 'kg', minimo: 5, caducidad: '2026-11-02', estado: 'Crítico' },
-    { nombre: 'Huevos', categoria: 'Huevos', existencia: 36, unidad: 'pzas', minimo: 12, caducidad: '2026-11-05', estado: 'Disponible' },
-    { nombre: 'Cacao en polvo', categoria: 'Chocolates', existencia: 3, unidad: 'kg', minimo: 5, caducidad: '2027-06-01', estado: 'Bajo' },
-    { nombre: 'Vainilla', categoria: 'Esencias', existencia: 250, unidad: 'ml', minimo: 100, caducidad: '2027-09-01', estado: 'Disponible' },
-  ];
+  private v = inject(VanabbyService);
+  readonly auth = inject(AuthService);
+  readonly svc = inject(AlmacenService);
+  private modalEliminar = viewChild.required(EliminarInsumoModalComponent);
 
   readonly hoy = new Date();
-  readonly fechaISO = [
-    this.hoy.getFullYear(),
-    String(this.hoy.getMonth() + 1).padStart(2, '0'),
-    String(this.hoy.getDate()).padStart(2, '0'),
-  ].join('-');
-  readonly fechaActual = formatearFecha(this.fechaISO);
+  readonly fechaISO = aISO(this.hoy);
+  readonly fechaActual = formatearFecha(this.hoy);
 
   vista = signal<Vista>('listado');
-  busqueda = signal('');
-  seleccionado = signal<Insumo>(this.insumos[0]);
-
-  visibles = computed(() => {
-    const q = normalizarTexto(this.busqueda());
-    return this.insumos.filter((i) => normalizarTexto(`${i.nombre} ${i.categoria}`).includes(q));
-  });
-  contador = computed(() =>
-    this.busqueda()
-      ? `Mostrando ${this.visibles().length} de ${this.insumos.length} insumos de ejemplo`
-      : 'Mostrando 1–6 de 248 insumos',
-  );
-
-  // Formulario compartido de agregar / editar
+  seleccionado = signal<Insumo | null>(null);
   editando = signal(false);
-  formNombre = '';
-  formCategoria = '';
-  formCantidad: number | null = null;
-  formUnidad = '';
-  formMinimo: number | null = null;
-  formCaducidad = '';
+  guardando = signal(false);
 
-  constructor() {
-    this.bootstrapCss.enable();
-  }
-
-  ngAfterViewInit(): void {
-    this.modalEliminar = Modal.getOrCreateInstance(this.modalEliminarRef.nativeElement);
-  }
-
-  ngOnDestroy(): void {
-    this.modalEliminar?.dispose();
-    document.querySelectorAll('.modal-backdrop').forEach((b) => b.remove());
-    document.body.classList.remove('modal-open');
-    document.body.style.removeProperty('overflow');
-    document.body.style.removeProperty('padding-right');
-    this.bootstrapCss.disable();
-  }
-
-  formatearFecha = formatearFecha;
+  ngOnInit() { this.bootstrapCss.enable(); this.svc.cargar(); }
+  ngOnDestroy() { this.bootstrapCss.disable(); }
 
   cerrarSesion(ev: Event) {
     ev.preventDefault();
-    if (confirm('¿Deseas cerrar sesión?')) this.router.navigate(['/login']);
+    if (confirm('¿Deseas cerrar sesión?')) this.auth.cerrarSesion();
   }
 
-  mostrarVista(nombre: Vista) {
-    this.vista.set(nombre);
-    window.scrollTo(0, 0);
-  }
+  mostrarVista(v: Vista) { this.vista.set(v); window.scrollTo(0, 0); }
 
-  ver(insumo?: Insumo) {
-    if (insumo) this.seleccionado.set(insumo);
-    this.mostrarVista('detalle');
-  }
+  ver(i: Insumo) { this.seleccionado.set(i); this.mostrarVista('detalle'); }
 
-  abrirFormulario(modo: 'agregar' | 'editar', insumo?: Insumo) {
-    if (insumo) this.seleccionado.set(insumo);
-    const editar = modo === 'editar';
-    this.editando.set(editar);
-    const i = this.seleccionado();
-    // formularioInsumo.reset() y, al editar, rellenar con el insumo seleccionado
-    this.formNombre = editar ? i.nombre : '';
-    this.formCategoria = editar ? i.categoria : '';
-    this.formCantidad = editar ? i.existencia : null;
-    this.formUnidad = editar ? i.unidad : '';
-    this.formMinimo = editar ? i.minimo : null;
-    this.formCaducidad = editar ? i.caducidad : '';
+  abrirFormulario(i?: Insumo) {
+    this.editando.set(!!i);
+    this.seleccionado.set(i ?? null);
     this.mostrarVista('formulario');
   }
 
-  abrirEliminar(insumo: Insumo) {
-    this.seleccionado.set(insumo);
-    this.modalEliminar?.show();
+  guardar(f: InsumoForm) {
+    const i = this.editando() ? this.seleccionado() : null;
+    const peticion = i ? this.svc.actualizar(i.id, f) : this.svc.crear(f);
+    this.guardando.set(true);
+    peticion.subscribe({
+      next: (n) => {
+        this.guardando.set(false);
+        this.v.toast(i ? `«${n.nombre}» actualizado.` : `«${n.nombre}» agregado al almacén.`, 'ok');
+        this.mostrarVista('listado');
+      },
+      error: () => this.guardando.set(false),
+    });
   }
 
-  // El original es una demostración visual: eliminar/guardar no modifican los datos.
-  confirmarEliminar() { this.modalEliminar?.hide(); }
+  pedirEliminar(i: Insumo) { this.seleccionado.set(i); this.modalEliminar().abrir(); }
+
+  confirmarEliminar() {
+    const i = this.seleccionado();
+    if (!i) return;
+    this.svc.eliminar(i.id).subscribe(() => {
+      this.modalEliminar().cerrar();
+      this.v.toast(`«${i.nombre}» eliminado.`, 'ok');
+      this.seleccionado.set(null);
+    });
+  }
 }

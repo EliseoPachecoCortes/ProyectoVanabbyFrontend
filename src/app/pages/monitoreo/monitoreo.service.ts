@@ -1,0 +1,61 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { ApiService } from '../../core/api/api.service';
+import {
+  bitacoraMock, demandaMock, historialClienteMock, kpisPedidosPorPeriodoMock, materiaCriticaMock, pasosMock, porCaducarMock,
+  proveedoresTiempoMock, rankingMock, resenasMock, trackingMock, ventasPorPeriodoMock,
+} from '../../core/mock/monitoreo.mock';
+import { Bitacora, KpiPedidos, Paso, Periodo, Ranking, Resena, Tracking, Venta } from '../../core/models/monitoreo.models';
+
+const PERIODOS: Periodo[] = ['hoy', 'semana', 'mes'];
+const FACTOR: Record<Periodo, number> = { hoy: 1, semana: 6.5, mes: 27 };
+const KPI_VACIO: KpiPedidos = { pend: 0, prep: 0, ruta: 0, inc: 0, efi: 0, entreg: 0, cancel: 0, retraso: 0, prom: '—' };
+const VENTA_VACIA: Venta = { etiquetas: [], valores: [], total: 0 };
+const porPeriodo = <T>(v: T): Record<Periodo, T> => ({ hoy: v, semana: v, mes: v });
+
+/**
+ * Datos de solo lectura del tablero. Cada consulta indica de dónde sale en la BD:
+ *   KPIs / seguimiento -> vista_pedidos + vista_envios;  ventas -> venta.total;
+ *   ranking -> detalle_venta + inventario_producto;      almacén -> vista_lotes_inventario / lote_inventario;
+ *   bitácora -> auditoria_general + auditoria_financiera.
+ * Sin tabla en BD todavía (ver MIGRACION_BD.sql): reseñas, historial de estados, tiempos reales de proveedor.
+ */
+@Injectable({ providedIn: 'root' })
+export class MonitoreoService {
+  private api = inject(ApiService);
+
+  readonly kpis = signal<Record<Periodo, KpiPedidos>>(porPeriodo(KPI_VACIO));
+  readonly tracking = signal<Tracking[]>([]);
+  readonly ranking = signal<Record<Periodo, Ranking[]>>(porPeriodo([]));
+  readonly materiaCritica = signal<[string, number][]>([]);
+  readonly porCaducar = signal<[string, string, string][]>([]);
+  readonly resenas = signal<Resena[]>([]);
+  readonly ventas = signal<Record<Periodo, Venta>>(porPeriodo(VENTA_VACIA));
+  readonly demanda = signal<number[][]>([]);
+  readonly bitacora = signal<Bitacora[]>([]);
+  readonly historialCliente = signal<string[][]>([]);
+  readonly proveedoresTiempo = signal<[string, string, number, string][]>([]);
+  readonly pasos = signal<Paso[]>([]);
+
+  /** Carga todo el tablero. (Con API real conviene cargar por vista; aquí se mantiene simple.) */
+  cargar(): void {
+    const porCadaPeriodo = <T>(ruta: string, mock: (p: Periodo) => T) =>
+      forkJoin(PERIODOS.map((p) => this.api.get<T>(ruta, () => mock(p), { periodo: p })));
+    const aRecord = <T>(l: T[]): Record<Periodo, T> => ({ hoy: l[0], semana: l[1], mes: l[2] });
+
+    porCadaPeriodo<KpiPedidos>('/monitoreo/pedidos/kpis', (p) => kpisPedidosPorPeriodoMock[p]).subscribe((l) => this.kpis.set(aRecord(l)));
+    porCadaPeriodo<Ranking[]>('/monitoreo/productos/ranking', (p) => rankingMock.map((r) => ({ ...r, ventas: Math.round(r.ventas * FACTOR[p]) })))
+      .subscribe((l) => this.ranking.set(aRecord(l)));
+    porCadaPeriodo<Venta>('/monitoreo/ventas', (p) => ventasPorPeriodoMock[p]).subscribe((l) => this.ventas.set(aRecord(l)));
+
+    this.api.get<Tracking[]>('/monitoreo/pedidos/seguimiento', () => trackingMock).subscribe((v) => this.tracking.set(v));
+    this.api.get<[string, number][]>('/monitoreo/almacen/materia-critica', () => materiaCriticaMock).subscribe((v) => this.materiaCritica.set(v));
+    this.api.get<[string, string, string][]>('/monitoreo/almacen/por-caducar', () => porCaducarMock).subscribe((v) => this.porCaducar.set(v));
+    this.api.get<Resena[]>('/monitoreo/clientes/resenas', () => resenasMock).subscribe((v) => this.resenas.set(v));
+    this.api.get<number[][]>('/monitoreo/demanda', () => demandaMock).subscribe((v) => this.demanda.set(v));
+    this.api.get<Bitacora[]>('/auditoria', () => bitacoraMock).subscribe((v) => this.bitacora.set(v));
+    this.api.get<string[][]>('/monitoreo/clientes/historial', () => historialClienteMock).subscribe((v) => this.historialCliente.set(v));
+    this.api.get<[string, string, number, string][]>('/monitoreo/proveedores/tiempos', () => proveedoresTiempoMock).subscribe((v) => this.proveedoresTiempo.set(v));
+    this.api.get<Paso[]>('/monitoreo/pedidos/pasos', () => pasosMock).subscribe((v) => this.pasos.set(v));
+  }
+}

@@ -1,0 +1,107 @@
+        <section id="vista-formulario" class="vista-almacen" aria-labelledby="titulo-formulario">
+
+            <header class="mb-4">
+                <button type="button" class="btn btn-link boton-volver p-0 mb-2" (click)="cancelar.emit()">
+                    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                    Volver a almacén
+                </button>
+                <h1 id="titulo-formulario" class="fs-4 fw-bold mb-1">{{ editando() ? 'Editar insumo' : 'Agregar insumo' }}</h1>
+                <p id="descripcion-formulario" class="small text-secondary mb-0">
+                    {{ editando() ? 'Modificar la información del insumo.' : 'Registrar un nuevo insumo en el almacén.' }}
+                </p>
+            </header>
+
+            <form id="formulario-insumo" class="card tarjeta-panel formulario-contenedor mx-auto" (ngSubmit)="guardar()">
+
+                <header class="card-header bg-white p-4">
+                    <h2 id="titulo-datos" class="fs-6 fw-bold mb-1">
+                        {{ editando() ? 'Actualizar información' : 'Información del insumo' }}
+                    </h2>
+                    <p class="small text-secondary mb-0">Los campos marcados con * son obligatorios.</p>
+                </header>
+
+                <div class="card-body p-4">
+                    <div class="row g-3">
+
+                        <!-- Nombre -->
+                        <div class="col-sm-6">
+                            <label for="insumo-nombre" class="form-label">
+                                Nombre del insumo <span class="texto-morado">*</span>
+                            </label>
+                            <input id="insumo-nombre" name="nombre" type="text" class="form-control"
+                                   placeholder="Ej. Harina de trigo" required [(ngModel)]="f.nombre">
+                        </div>
+
+                        <!-- Categoría -->
+                        <div class="col-sm-6">
+                            <label for="insumo-categoria" class="form-label">
+                                Categoría <span class="texto-morado">*</span>
+                            </label>
+                            <select id="insumo-categoria" name="categoria" class="form-select" required [(ngModel)]="f.categoria">
+                                <option value="" disabled>Seleccionar categoría</option>
+                                @for (c of categorias(); track c) {
+                                    <option [value]="c">{{ c }}</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Cantidad -->
+                        <div class="col-sm-6">
+                            <label for="insumo-cantidad" class="form-label">
+                                <span id="etiqueta-cantidad">{{ editando() ? 'Cantidad disponible' : 'Cantidad inicial' }}</span>
+                                <span class="texto-morado">*</span>
+                            </label>
+                            <input id="insumo-cantidad" name="cantidad" type="number" class="form-control"
+                                   min="0" step="0.01" placeholder="0" required [(ngModel)]="f.cantidad">
+                        </div>
+
+                        <!-- Unidad -->
+                        <div class="col-sm-6">
+                            <label for="insumo-unidad" class="form-label">
+                                Unidad de medida <span class="texto-morado">*</span>
+                            </label>
+                            <select id="insumo-unidad" name="unidad" class="form-select" required [(ngModel)]="f.unidadId">
+                                <option [ngValue]="null" disabled>Seleccionar unidad</option>
+                                @for (u of unidades(); track u.id) {
+                                    <option [ngValue]="u.id">{{ u.descripcion }} ({{ u.simbolo }})</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Stock mínimo -->
+                        <div class="col-sm-6">
+                            <label for="insumo-minimo" class="form-label">
+                                Stock mínimo <span class="texto-morado">*</span>
+                            </label>
+                            <input id="insumo-minimo" name="minimo" type="number" class="form-control"
+                                   min="0" step="0.01" placeholder="0" required [(ngModel)]="f.minimo">
+                        </div>
+
+                        <!-- Costo -->
+                        <div class="col-sm-6">
+                            <label for="insumo-costo" class="form-label">Costo por unidad (MXN)</label>
+                            <input id="insumo-costo" name="costo" type="number" class="form-control"
+                                   min="0" step="0.01" placeholder="0.00" [(ngModel)]="f.costo">
+                        </div>
+
+                        <!-- Caducidad -->
+                        <div class="col-sm-6">
+                            <label for="insumo-caducidad" class="form-label">
+                                Fecha de caducidad
+                                <span class="text-secondary fw-normal">(opcional)</span>
+                            </label>
+                            <input id="insumo-caducidad" name="caducidad" type="date" class="form-control" [(ngModel)]="f.caducidad">
+                        </div>
+
+                    </div>
+                </div>
+
+                @if (error()) { <p class="text-danger small px-4 mb-2" role="alert">{{ error() }}</p> }
+                <footer class="card-footer bg-white d-flex justify-content-end gap-2 p-3">
+                    <button type="button" class="btn btn-outline-secondary" (click)="cancelar.emit()">Cancelar</button>
+                    <button id="guardar-insumo" type="submit" class="btn boton-morado" [disabled]="guardando()">
+                        {{ editando() ? 'Guardar cambios' : 'Guardar insumo' }}
+                    </button>
+                </footer>
+            </form>
+        </section>

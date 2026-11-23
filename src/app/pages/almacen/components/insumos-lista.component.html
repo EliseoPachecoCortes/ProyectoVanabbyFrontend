@@ -1,0 +1,99 @@
+            <!-- Búsqueda y acceso al registro -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                <form id="formulario-busqueda"
+                      class="input-group input-group-sm campo-busqueda"
+                      role="search" (submit)="$event.preventDefault()">
+                    <label for="buscar-insumo" class="visually-hidden">Buscar insumo</label>
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search text-secondary" aria-hidden="true"></i>
+                    </span>
+                    <input id="buscar-insumo" name="busqueda"
+                           type="search"
+                           class="form-control border-start-0"
+                           placeholder="Buscar insumo..."
+                           [ngModel]="busqueda()" (ngModelChange)="buscar($event)">
+                </form>
+
+                <button type="button" class="btn boton-morado btn-sm px-3" (click)="agregar.emit()">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                    Agregar insumo
+                </button>
+            </div>
+
+            <!-- Tabla de insumos -->
+            <section class="card tarjeta-panel overflow-hidden" aria-labelledby="titulo-listado">
+                <h2 id="titulo-listado" class="visually-hidden">Lista de insumos almacenados</h2>
+
+                <div class="table-responsive">
+                    <table class="table tabla-insumos align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Insumo</th>
+                                <th scope="col">Categoría</th>
+                                <th scope="col">Existencia</th>
+                                <th scope="col">Unidad</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-insumos">
+                            @for (i of paginados(); track i.id) {
+                                <tr>
+                                    <th scope="row">{{ i.nombre }}</th>
+                                    <td>{{ i.categoria }}</td>
+                                    <td>{{ i.existencia }}</td>
+                                    <td>{{ i.unidad }}</td>
+                                    <td>
+                                        <span [class]="'badge ' + estilosEstado[i.estado]">{{ i.estado }}</span>
+                                        @if (i.caducado) { <span class="badge estado-critico ms-1" title="Lote vencido">Caducado</span> }
+                                        @else if (i.porCaducar) { <span class="badge estado-bajo ms-1" title="Caduca en menos de 7 días">Por caducar</span> }
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" class="btn btn-light btn-sm"
+                                                    (click)="ver.emit(i)"
+                                                    [attr.aria-label]="'Ver ' + i.nombre.toLowerCase()">
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-light btn-sm"
+                                                    (click)="editar.emit(i)"
+                                                    [attr.aria-label]="'Editar ' + i.nombre.toLowerCase()">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-light btn-sm"
+                                                    (click)="eliminar.emit(i)"
+                                                    [attr.aria-label]="'Eliminar ' + i.nombre.toLowerCase()">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (visibles().length === 0 && !cargando()) {
+                    <p id="sin-resultados" class="text-secondary text-center py-4 mb-0">No se encontraron insumos.</p>
+                }
+
+                <footer class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-3 py-3">
+                    <small id="contador-insumos" class="text-secondary">{{ contador() }}</small>
+
+                    <nav aria-label="Paginación del almacén">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" [class.disabled]="paginaSegura() === 1">
+                                <button type="button" class="page-link" (click)="irA(paginaSegura() - 1)" aria-label="Anterior">‹</button>
+                            </li>
+                            @for (p of paginas(); track p) {
+                                <li class="page-item" [class.active]="p === paginaSegura()" [attr.aria-current]="p === paginaSegura() ? 'page' : null">
+                                    <button type="button" class="page-link" (click)="irA(p)">{{ p }}</button>
+                                </li>
+                            }
+                            <li class="page-item" [class.disabled]="paginaSegura() === totalPaginas()">
+                                <button type="button" class="page-link" (click)="irA(paginaSegura() + 1)" aria-label="Siguiente">›</button>
+                            </li>
+                        </ul>
+                    </nav>
+                </footer>
+            </section>

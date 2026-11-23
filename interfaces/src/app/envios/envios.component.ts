@@ -41,6 +41,7 @@ export class EnviosComponent {
   readonly vista = signal<VistaEnvios>('listado');
   readonly envioSeleccionado = signal<Envio | null>(null);
   readonly editando = signal(false);
+  readonly jsonGenerado = signal('');
   readonly busqueda = signal('');
 
   readonly fechaActual = new Date();
@@ -125,7 +126,15 @@ export class EnviosComponent {
     if (envio) this.editar(envio);
   }
 
+  generarJson(): void {
+    const datos = this.formulario.getRawValue();
+    this.jsonGenerado.set(JSON.stringify(datos, null, 2));
+  }
+
   guardarEnvio(): void {
+    this.generarJson();
+    console.info('[Envíos] JSON generado:', this.jsonGenerado());
+
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;

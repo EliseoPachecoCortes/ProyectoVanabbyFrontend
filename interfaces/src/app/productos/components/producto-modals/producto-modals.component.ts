@@ -56,6 +56,7 @@ export class ProductoModalsComponent implements OnDestroy {
   readonly enviando = signal(false);
   readonly eliminando = signal(false);
   readonly imagenActual = signal('');
+  readonly jsonGenerado = signal('');
 
   readonly formulario = new FormGroup<ProductoFormulario>({
     sku: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -168,6 +169,26 @@ export class ProductoModalsComponent implements OnDestroy {
     this.imagenActual.set(this.urlVistaPrevia);
   }
 
+  generarJson(archivo?: File): void {
+    const producto = this.producto();
+    const esEdicion = this.modoEdicion();
+
+    const datos = {
+      ...this.formulario.getRawValue(),
+      imagen: archivo ? {
+        nombre: archivo.name,
+        tipo: archivo.type,
+        tamano_bytes: archivo.size,
+      } : null,
+      ...(esEdicion && producto ? {
+        producto_id: producto.producto_id,
+        inv_producto_id: datoInventario(producto, 'inv_producto_id') ?? null,
+      } : {}),
+    };
+
+    this.jsonGenerado.set(JSON.stringify(datos, null, 2));
+  }
+
   guardar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -186,11 +207,15 @@ export class ProductoModalsComponent implements OnDestroy {
       return;
     }
 
+    const archivo = entradaImagen.files?.[0];
+
+    this.generarJson(archivo);
+    console.info('[Productos] JSON generado:', this.jsonGenerado());
+
     const datos = new FormData();
     for (const [campo, valor] of Object.entries(this.formulario.getRawValue())) {
       datos.append(campo, String(valor ?? ''));
     }
-    const archivo = entradaImagen.files?.[0];
     if (archivo) datos.append('imagen', archivo);
 
     if (esEdicion && producto) {

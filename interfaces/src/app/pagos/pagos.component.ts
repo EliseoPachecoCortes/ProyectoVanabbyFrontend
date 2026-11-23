@@ -35,6 +35,7 @@ export class PagosComponent {
   readonly busqueda = signal('');
   readonly filtroMetodo = signal('todos');
   readonly mensajePago = signal('');
+  readonly jsonGenerado = signal('');
   readonly metodoTipo = signal<TipoMetodoPago>('');
   readonly requiereFactura = signal(false);
   readonly ventaId = signal('');
@@ -119,7 +120,14 @@ export class PagosComponent {
     this.formulario.controls.requiere_factura.setValue(requiere);
   }
 
+  generarJson(): void {
+    const datos = this.formulario.getRawValue();
+    this.jsonGenerado.set(JSON.stringify(datos, null, 2));
+  }
+
   registrarPago(): void {
+    this.generarJson();
+    console.info('[Pagos] JSON generado:', this.jsonGenerado());
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
     }

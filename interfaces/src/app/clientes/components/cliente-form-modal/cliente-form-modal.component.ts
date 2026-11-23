@@ -43,6 +43,7 @@ export class ClienteFormModalComponent {
   readonly clienteEdicion = signal<Cliente | null>(null);
   readonly mensaje = signal('');
   readonly enviando = signal(false);
+  readonly jsonGenerado = signal('');
 
   readonly formulario = new FormGroup<FormularioCliente>({
     nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -103,12 +104,37 @@ export class ClienteFormModalComponent {
     this.formulario.reset(FORMULARIO_VACIO);
   }
 
+  generarJson(): void {
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.mensaje.set('Revisa los campos obligatorios y el formato del correo.');
+      return;
+    }
+
+    const cliente = this.clienteEdicion();
+    const direccion = cliente ? direccionCliente(cliente) : null;
+
+    const datos = {
+      ...this.formulario.getRawValue(),
+      ...(cliente ? {
+        cliente_id: cliente.cliente_id,
+        direccion_id: direccion?.direccion_id ?? null,
+      } : {}),
+    };
+
+    this.jsonGenerado.set(JSON.stringify(datos, null, 2));
+    this.mensaje.set('');
+  }
+
   guardar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       this.mensaje.set('Revisa los campos obligatorios y el formato del correo.');
       return;
     }
+
+    this.generarJson();
+    console.info('[Clientes] JSON generado:', this.jsonGenerado());
 
     const cliente = this.clienteEdicion();
     const direccion = cliente ? direccionCliente(cliente) : null;
@@ -141,6 +167,7 @@ export class ClienteFormModalComponent {
   }
 
   private abrirDialogo(): void {
+    this.jsonGenerado.set('');
     const elemento = this.dialogo().nativeElement;
     if (!elemento.open) {
       elemento.showModal();

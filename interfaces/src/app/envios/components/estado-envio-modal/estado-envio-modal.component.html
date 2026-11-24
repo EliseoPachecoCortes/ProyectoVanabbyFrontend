@@ -1,0 +1,37 @@
+<dialog #dialogo class="modal-envio" aria-labelledby="titulo-actualizar-estado">
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <header class="encabezado-modal">
+      <h2 id="titulo-actualizar-estado">Actualizar estado del envío</h2>
+      <button type="button" class="boton-cerrar-modal" aria-label="Cerrar ventana" (click)="cerrar()">&times;</button>
+    </header>
+
+    <section class="contenido-modal">
+      <dl class="resumen-envio">
+        <div><dt>Pedido</dt><dd>{{ texto(envio()?.pedido_id) }}</dd></div>
+        <div><dt>Cliente</dt><dd>{{ texto(envio()?.cliente) }}</dd></div>
+        <div><dt>Estado actual</dt><dd><span class="etiqueta-estado">{{ texto(envio()?.estado) }}</span></dd></div>
+      </dl>
+
+      <label for="nuevo-estado">Nuevo estado</label>
+      <select id="nuevo-estado" name="estado" formControlName="estado" required>
+        <option value="">Selecciona un estado</option>
+        <option value="Pendiente">Pendiente</option>
+        <option value="En camino">En camino</option>
+        <option value="Entregado">Entregado</option>
+      </select>
+
+      <label for="notas-estado">Notas finales (opcional)</label>
+      <textarea id="notas-estado" name="notas" rows="3" placeholder="Observaciones sobre la entrega"
+        formControlName="notas"></textarea>
+
+      @if (mensaje()) {
+        <p class="mensaje-operacion" role="status">{{ mensaje() }}</p>
+      }
+    </section>
+
+    <footer class="pie-modal">
+      <button type="button" class="boton-secundario" (click)="cerrar()">Cancelar</button>
+      <button type="submit" class="boton-principal">Guardar estado</button>
+    </footer>
+  </form>
+</dialog>

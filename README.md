@@ -1,7 +1,7 @@
 # Integración del frontend — Repostería Vannaby
 
 **Fecha de integración:** 27 de noviembre de 2026.
-**Rama de integración:** testDevelop.
+**Rama de integración:** testDevelopIntegrado.
 
 ## 1. Resultado de la integración
 
@@ -562,12 +562,12 @@ https://github.com/VicenteMartinezGuzman/ProyectoVanabbyFrontend
 
 Rama:
 
-    testDevelop
+    testDevelopIntegrado
 
 Descargar el proyecto:
 
 ```bash
-git clone --branch testDevelop \
+git clone --branch testDevelopIntegrado \
     https://github.com/VicenteMartinezGuzman/ProyectoVanabbyFrontend.git
 
 cd ProyectoVanabbyFrontend/interfaces

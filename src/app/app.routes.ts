@@ -1,16 +1,60 @@
 import { Routes } from '@angular/router';
+import { ClientesComponent } from './clientes/clientes.component';
+import { ProductosComponent } from './productos/productos.component';
+import { EnviosComponent } from './envios/envios.component';
+import { PagosComponent } from './pagos/pagos.component';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'login' },
-  { path: 'login', title: 'Login · Repostería Vanabby', loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage) },
-  { path: 'inicio', title: 'Inicio · Repostería Vanabby', loadComponent: () => import('./pages/inicio/inicio.page').then((m) => m.InicioPage) },
-  { path: 'productos', title: 'Productos · Repostería Vanabby', loadComponent: () => import('./pages/productos/productos.page').then((m) => m.ProductosPage) },
-  { path: 'clientes', title: 'Clientes · Repostería Vanabby', loadComponent: () => import('./pages/clientes/clientes.page').then((m) => m.ClientesPage) },
-  { path: 'pedidos', title: 'Pedidos · Repostería Vanabby', loadComponent: () => import('./pages/pedidos/pedidos.page').then((m) => m.PedidosPage) },
-  { path: 'envios', title: 'Envios · Repostería Vanabby', loadComponent: () => import('./pages/envios/envios.page').then((m) => m.EnviosPage) },
-  { path: 'pagos', title: 'Pagos · Repostería Vanabby', loadComponent: () => import('./pages/pagos/pagos.page').then((m) => m.PagosPage) },
-  { path: 'compras', title: 'Compras · Repostería Vanabby', loadComponent: () => import('./pages/compras/compras.page').then((m) => m.ComprasPage) },
-  { path: 'almacen', title: 'Almacen · Repostería Vanabby', loadComponent: () => import('./pages/almacen/almacen.page').then((m) => m.AlmacenPage) },
-  { path: 'monitoreo', title: 'Monitoreo · Repostería Vanabby', loadComponent: () => import('./pages/monitoreo/monitoreo.page').then((m) => m.MonitoreoPage) },
-  { path: '**', redirectTo: 'login' },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage),
+    title: 'Login · Repostería Vanabby',
+  },
+  {
+    path: 'inicio',
+    loadComponent: () => import('./pages/inicio/inicio.page').then((m) => m.InicioPage),
+    title: 'Inicio · Repostería Vanabby',
+  },
+  {
+    path: 'clientes',
+    component: ClientesComponent,
+    title: 'Gestión de Clientes | Repostería Vanabby',
+  },
+  {
+    path: 'productos',
+    component: ProductosComponent,
+    title: 'Gestión de Productos | Repostería Vanabby',
+  },
+  {
+    path: 'envios',
+    component: EnviosComponent,
+    title: 'Envíos | Repostería Vanabby',
+  },
+  {
+    path: 'pagos',
+    component: PagosComponent,
+    title: 'Pagos | Repostería Vanabby',
+  },
+  {
+    path: 'almacen',
+    loadComponent: () => import('./pages/almacen/almacen.page').then((m) => m.AlmacenPage),
+    title: 'Almacén · Repostería Vanabby',
+  },
+  {
+    path: 'compras',
+    loadComponent: () => import('./pages/compras/compras.page').then((m) => m.ComprasPage),
+    title: 'Compras · Repostería Vanabby',
+  },
+  {
+    path: 'pedidos',
+    loadComponent: () => import('./pages/pedidos/pedidos.page').then((m) => m.PedidosPage),
+    title: 'Pedidos · Repostería Vanabby',
+  },
+  {
+    path: 'monitoreo',
+    loadComponent: () => import('./pages/monitoreo/monitoreo.page').then((m) => m.MonitoreoPage),
+    title: 'Monitoreo · Repostería Vanabby',
+  },
+  { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+  { path: '**', redirectTo: 'inicio' },
 ];

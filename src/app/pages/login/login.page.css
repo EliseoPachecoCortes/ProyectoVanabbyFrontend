@@ -1,4 +1,4 @@
-:root {
+html.vanabby-integrated {
     --login-background: #fef7ff;
     --login-card-background: #ffffff;
     --login-primary: #6750a4;
@@ -11,7 +11,7 @@
 
 /* Página de inicio de sesión */
 
-.login-page {
+html.vanabby-integrated .login-page {
     min-height: 100vh;
     min-height: 100svh;
     padding: 32px 16px;
@@ -21,12 +21,12 @@
 
 /* Identificación del sistema */
 
-.login-header {
+html.vanabby-integrated .login-header {
     width: 100%;
     margin-bottom: 20px;
 }
 
-.login-logo {
+html.vanabby-integrated .login-logo {
     display: block;
     width: 145px;
     height: 145px;
@@ -34,14 +34,14 @@
     object-fit: contain;
 }
 
-.login-title {
+html.vanabby-integrated .login-title {
     margin-bottom: 5px;
     color: var(--login-text);
     font-size: 27px;
     font-weight: 600;
 }
 
-.login-subtitle {
+html.vanabby-integrated .login-subtitle {
     margin-bottom: 0;
     color: var(--login-text-secondary);
     font-size: 20px;
@@ -49,7 +49,7 @@
 
 /* Tarjeta de acceso */
 
-.login-card {
+html.vanabby-integrated .login-card {
     width: 100%;
     max-width: 510px;
     min-height: 340px;
@@ -59,7 +59,7 @@
     border-radius: 24px;
 }
 
-.login-form {
+html.vanabby-integrated .login-form {
     width: 100%;
     max-width: 350px;
     margin: 0 auto;
@@ -67,7 +67,7 @@
 
 /* Campos del formulario */
 
-.login-input {
+html.vanabby-integrated .login-input {
     width: 100%;
     height: 46px;
     padding: 0 15px;
@@ -80,24 +80,24 @@
     font-size: 16px;
 }
 
-.login-input::placeholder {
+html.vanabby-integrated .login-input::placeholder {
     color: var(--login-placeholder);
     opacity: 1;
 }
 
-.login-input:focus {
+html.vanabby-integrated .login-input:focus {
     background-color: #ffffff;
     border-color: var(--login-primary);
     box-shadow: 0 0 0 0.2rem rgba(103, 80, 164, 0.16);
 }
 
-.login-password {
+html.vanabby-integrated .login-password {
     margin-top: 48px;
 }
 
 /* Recuperación de contraseña */
 
-.login-recovery-link {
+html.vanabby-integrated .login-recovery-link {
     margin-top: 24px;
     color: #3d3d3d;
     font-size: 16px;
@@ -105,13 +105,13 @@
     text-underline-offset: 3px;
 }
 
-.login-recovery-link:hover {
+html.vanabby-integrated .login-recovery-link:hover {
     color: var(--login-primary);
 }
 
 /* Botón de ingreso */
 
-.login-button {
+html.vanabby-integrated .login-button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -131,8 +131,7 @@
     font-size: 15px;
 }
 
-.login-button:hover,
-.login-button:focus-visible {
+html.vanabby-integrated .login-button:hover, html.vanabby-integrated .login-button:focus-visible {
     background-color: var(--login-primary-hover);
     color: #ffffff;
 }
@@ -141,32 +140,32 @@
 
 @media (max-width: 576px) {
 
-    .login-page {
+    html.vanabby-integrated .login-page {
         padding: 24px 16px;
     }
 
-    .login-logo {
+    html.vanabby-integrated .login-logo {
         width: 120px;
         height: 120px;
     }
 
-    .login-title {
+    html.vanabby-integrated .login-title {
         font-size: 24px;
     }
 
-    .login-subtitle {
+    html.vanabby-integrated .login-subtitle {
         font-size: 17px;
     }
 
-    .login-card {
+    html.vanabby-integrated .login-card {
         padding: 35px 24px;
     }
 
-    .login-input {
+    html.vanabby-integrated .login-input {
         font-size: 15px;
     }
 
-    .login-recovery-link {
+    html.vanabby-integrated .login-recovery-link {
         font-size: 15px;
     }
 }

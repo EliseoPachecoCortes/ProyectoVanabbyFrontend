@@ -1,1 +1,8 @@
-/* Estilos globales mínimos. Cada pantalla trae sus propios estilos (ViewEncapsulation.None). */
+html {
+  min-width: 320px;
+  background-color: #faf9f6;
+}
+
+body {
+  margin: 0;
+}

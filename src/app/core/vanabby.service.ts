@@ -24,8 +24,17 @@ export class VanabbyService {
     return '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  /** Toast ligero (mismo markup/clases que common.js: #toasts > .toast.<tipo>) */
-  toast(mensaje: string, tipo = ''): void {
+  /**
+   * Toast ligero (mismo markup/clases que common.js: #toasts > .toast.<tipo>).
+   * `tipo` define el color según la acción realizada:
+   *  - 'crear'      → verde  (Registrar / Guardar / Crear)
+   *  - 'consultar'  → azul   (Consultar / Filtrar / Buscar)
+   *  - 'actualizar' → ámbar  (Actualizar / Editar / Cambiar estado)
+   *  - 'eliminar'   → rojo   (Eliminar / Cancelar / Dar de baja)
+   * 'ok' y 'error' se conservan como alias retrocompatibles (verde / rojo),
+   * usados por el guard de permisos y el interceptor HTTP.
+   */
+  toast(mensaje: string, tipo: 'crear' | 'consultar' | 'actualizar' | 'eliminar' | 'ok' | 'error' | '' = ''): void {
     let cont = document.getElementById('toasts');
     if (!cont) {
       cont = document.createElement('div');
@@ -36,6 +45,7 @@ export class VanabbyService {
     t.className = 'toast ' + tipo;
     t.textContent = mensaje;
     cont.appendChild(t);
+    console.info(`[VANABBY] (${tipo || 'info'}) ${mensaje}`);
     setTimeout(() => t.remove(), 3000);
   }
 

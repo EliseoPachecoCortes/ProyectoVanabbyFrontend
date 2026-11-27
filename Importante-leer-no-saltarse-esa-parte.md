@@ -38,20 +38,16 @@ acceso y navegación general del sistema.
 
 ## 2. Ubicación del proyecto integrado
 
-El proyecto integrado se encuentra en el directorio:
+El proyecto Angular integrado se encuentra directamente en
+la raíz del repositorio.
 
-    interfaces/
-
-La estructura Angular existente en la raíz del repositorio
-corresponde a una implementación anterior.
-
-El desarrollo posterior debe realizarse sobre interfaces/,
-puesto que contiene las versiones refactorizadas e integradas
-de ambos trabajos.
+Las implementaciones anteriores permanecen disponibles
+en el historial de Git, pero ya no forman parte de la
+estructura actual del proyecto.
 
 ## 3. Estructura del proyecto resultante
 
-    interfaces/
+    ProyectoVanabbyFrontend/
     ├── angular.json
     ├── package.json
     ├── package-lock.json
@@ -570,7 +566,7 @@ Descargar el proyecto:
 git clone --branch testDevelop \
     https://github.com/VicenteMartinezGuzman/ProyectoVanabbyFrontend.git
 
-cd ProyectoVanabbyFrontend/interfaces
+cd ProyectoVanabbyFrontend
 npm ci
 npm start
 ```

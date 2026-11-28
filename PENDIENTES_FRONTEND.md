@@ -127,3 +127,15 @@ para conocer los cambios, limitaciones y pruebas pendientes.
 
 La implementación compila correctamente, pero todavía requiere
 revisión funcional y validación de las reglas de negocio.
+
+---
+
+## Actualización — Pantallas HTTP
+
+Se implementaron las pantallas de respuesta HTTP y su
+interceptor centralizado.
+
+Consultar [RESPUESTAS_HTTP.md](RESPUESTAS_HTTP.md)
+para conocer la implementación y las pruebas realizadas.
+
+Las pruebas con el backend definitivo permanecen pendientes.

@@ -55,6 +55,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/monitoreo/monitoreo.page').then((m) => m.MonitoreoPage),
     title: 'Monitoreo · Repostería Vanabby',
   },
+  // K.I.S.S: Keep on simple stupid
+  {
+    path: 'http/:codigo',
+    loadComponent: () => import('./pages/http/http.page').then((m) => m.HttpPage),
+    title: 'Estado HTTP | Repostería Vanabby',
+  },
   { path: '', pathMatch: 'full', redirectTo: 'inicio' },
   { path: '**', redirectTo: 'inicio' },
 ];

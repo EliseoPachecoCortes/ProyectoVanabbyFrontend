@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Component, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { CancelacionForm, Pedido, PedidoForm } from '../../core/models/pedidos.models';
@@ -38,7 +40,7 @@ export class PedidosPage implements OnInit {
       cliente: this.svc.cliente(p.clienteId) ?? null,
     };
 
-    console.log('[PEDIDOS - Comprobante] JSON:', JSON.stringify(datos, null, 2));
+    void registrarJsonCifrado('[PEDIDOS - Comprobante] JSON:', datos);
     this.verPedido.set(p);
     this.v.toast(`Comprobante del pedido ${p.folio} consultado.`, 'consultar');
   }

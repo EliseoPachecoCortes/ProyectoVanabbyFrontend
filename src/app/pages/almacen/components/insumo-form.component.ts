@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, OnInit, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { validarInsumo } from '../validaciones';
@@ -51,7 +53,7 @@ export class InsumoFormComponent implements OnInit {
 
     this.error.set('');
 
-    console.log('[ALMACEN] JSON:', JSON.stringify(this.f, null, 2));
+    void registrarJsonCifrado('[ALMACEN] JSON:', this.f);
     this.guardado.emit({ ...this.f });
   }
 }

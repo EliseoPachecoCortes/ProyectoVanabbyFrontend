@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
@@ -56,7 +58,7 @@ export class ComprasService {
   /** POST /api/directorio/proveedores | PUT /api/directorio/proveedores/:id (sin PUT real aún: mock). */
   guardarProveedor(id: number | null, f: ProveedorForm): Observable<Proveedor> {
     const cuerpo = aCuerpoProveedor(f);
-    console.log('[COMPRAS] JSON:', JSON.stringify({ id, ...cuerpo }, null, 2));
+    void registrarJsonCifrado('[COMPRAS] JSON:', { id, ...cuerpo });
     const mock = (pid: number): ProveedorApi => ({
       proveedorId: pid, nombre: f.nombre, contactoNombre: f.contacto || null, telefono: f.telefono, correo: f.correo, notas: f.notas || null,
       calle: f.calle, numero: unirNumero(f.numExt, f.numInt), colonia: f.colonia, ciudad: f.municipio, estadoGeo: f.estado, cp: f.cp,
@@ -72,7 +74,7 @@ export class ComprasService {
 
   /** DELETE /api/directorio/proveedores/:id — TODO backend: no existe todavía. */
   eliminarProveedor(id: number): Observable<unknown> {
-    console.log('[COMPRAS] JSON:', JSON.stringify({ id }, null, 2));
+    void registrarJsonCifrado('[COMPRAS] JSON:', { id });
     return this.api.delete(`/api/directorio/proveedores/${id}`, () => null)
       .pipe(tap(() => this.proveedores.update((l) => l.filter((p) => p.id !== id))));
   }
@@ -86,7 +88,7 @@ export class ComprasService {
     });
     const proveedor = this.proveedores().find((p) => p.id === proveedorId);
     const cuerpo = { proveedorId, fechaEsperada, estadoCompraId: 1, detalles };
-    console.log('[COMPRAS] JSON:', JSON.stringify(cuerpo, null, 2));
+    void registrarJsonCifrado('[COMPRAS] JSON:', cuerpo);
     return this.api.post<CompraApi>('/api/operaciones/compras', cuerpo, () => ({
       compraId: Date.now(), proveedorId, nombreProveedor: proveedor?.nombre ?? '',
       creadoEn: new Date().toISOString(), fechaEsperada, nombreEstado: 'Pendiente',
@@ -101,7 +103,7 @@ export class ComprasService {
   /** POST /api/operaciones/compras/:id/recibir — TODO backend: no existe todavía. */
   recibir(id: number, lotes: RecepcionLinea[]): Observable<Compra> {
     const cuerpo = { lotes: lotes.map((l) => ({ ingredienteId: l.ingredienteId, numeroLote: l.numeroLote, fechaCaducidad: l.fechaCaducidad || null })) };
-    console.log('[COMPRAS] JSON:', JSON.stringify({ id, ...cuerpo }, null, 2));
+    void registrarJsonCifrado('[COMPRAS] JSON:', { id, ...cuerpo });
     return this.api.post<CompraApi>(`/api/operaciones/compras/${id}/recibir`, cuerpo, () => this.aFilaMock(id, 'Recibida'))
       .pipe(map(aCompra), tap((c) => {
         this.cambiarEstadoLocal(id, c.estado);
@@ -111,7 +113,7 @@ export class ComprasService {
 
   /** PATCH /api/operaciones/compras/:id — TODO backend: no existe todavía. */
   cancelar(id: number): Observable<unknown> {
-    console.log('[COMPRAS] JSON:', JSON.stringify({ id, estado: 'Cancelada' }, null, 2));
+    void registrarJsonCifrado('[COMPRAS] JSON:', { id, estado: 'Cancelada' });
     return this.api.patch(`/api/operaciones/compras/${id}`, { estado: 'Cancelada' }, () => null)
       .pipe(tap(() => this.cambiarEstadoLocal(id, 'Cancelada')));
   }

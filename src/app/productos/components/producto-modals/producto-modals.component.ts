@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import {
   Component,
   ElementRef,
@@ -94,7 +96,7 @@ export class ProductoModalsComponent implements OnDestroy {
   abrirDetalle(producto: Producto): void {
     this.producto.set(producto);
     this.jsonGenerado.set(JSON.stringify(producto, null, 2));
-    console.info('[Productos - Detalle] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Productos - Detalle] JSON generado:', this.jsonGenerado());
     this.mostrar(this.detalleDialogo().nativeElement);
   }
 
@@ -248,7 +250,7 @@ export class ProductoModalsComponent implements OnDestroy {
     const archivo = entradaImagen.files?.[0];
 
     this.generarJson(archivo);
-    console.info('[Productos] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Productos] JSON generado:', this.jsonGenerado());
 
     const datos = new FormData();
     for (const [campo, valor] of Object.entries(this.formulario.getRawValue())) {
@@ -289,7 +291,7 @@ export class ProductoModalsComponent implements OnDestroy {
       producto_id: producto.producto_id
     }, null, 2));
 
-    console.info('[Productos - Eliminacion] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Productos - Eliminacion] JSON generado:', this.jsonGenerado());
 
     this.eliminando.set(true);
     this.mensajeEliminacion.set('');

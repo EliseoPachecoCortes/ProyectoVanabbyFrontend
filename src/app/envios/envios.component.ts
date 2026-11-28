@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../core/utils/cifrado';
 import { Component, computed, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EstadoEnvioModalComponent } from './components/estado-envio-modal/estado-envio-modal.component';
@@ -108,7 +110,7 @@ export class EnviosComponent {
   verDetalle(envio: Envio): void {
     this.envioSeleccionado.set(envio);
     this.jsonGenerado.set(JSON.stringify(envio, null, 2));
-    console.info('[Envios - Detalle] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Envios - Detalle] JSON generado:', this.jsonGenerado());
     this.vista.set('detalle');
   }
 
@@ -156,7 +158,7 @@ export class EnviosComponent {
 
     this.mensaje.set('');
     this.generarJson();
-    console.info('[Envíos] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Envíos] JSON generado:', this.jsonGenerado());
 
     console.info('El registro y edición de envíos están pendientes de integración con el backend Java.');
   }

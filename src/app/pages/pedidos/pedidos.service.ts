@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, forkJoin, map, tap } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
@@ -78,7 +80,7 @@ export class PedidosService {
   /** POST /api/operaciones/pedidos — ruta real confirmada, aunque el DAO aún no procesa detalles/envío en una sola transacción. */
   crear(f: PedidoForm): Observable<Pedido> {
     const cuerpo = this.aCuerpo(f);
-    console.log('[PEDIDOS] JSON:', JSON.stringify(cuerpo, null, 2));
+    void registrarJsonCifrado('[PEDIDOS] JSON:', cuerpo);
     return this.api.post<PedidoApi>('/api/operaciones/pedidos', cuerpo, () => this.aFilaMock(Date.now(), f, 'Pendiente'))
       .pipe(map(aPedido), tap((p) => this.pedidos.update((l) => [p, ...l])));
   }
@@ -86,7 +88,7 @@ export class PedidosService {
   /** PUT /api/operaciones/pedidos/:id — TODO backend: no existe todavía. */
   actualizar(id: number, f: PedidoForm): Observable<Pedido> {
     const cuerpo = this.aCuerpo(f);
-    console.log('[PEDIDOS] JSON:', JSON.stringify({ id, ...cuerpo }, null, 2));
+    void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...cuerpo });
     const estadoPrevio = this.pedidos().find((p) => p.id === id)?.estado ?? 'Pendiente';
     return this.api.put<PedidoApi>(`/api/operaciones/pedidos/${id}`, cuerpo, () => this.aFilaMock(id, f, estadoPrevio))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
@@ -95,7 +97,7 @@ export class PedidosService {
   /** PATCH /api/operaciones/pedidos/:id/estado — TODO backend: no existe todavía. */
   cambiarEstado(id: number, estado: string): Observable<Pedido> {
     const cuerpo = { estadoPedidoId: this.idEstado(estado) };
-    console.log('[PEDIDOS] JSON:', JSON.stringify({ id, ...cuerpo }, null, 2));
+    void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...cuerpo });
     return this.api.patch<PedidoApi>(`/api/operaciones/pedidos/${id}/estado`, cuerpo, () => this.aFilaDesdeActual(id, { estado }))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
   }
@@ -103,14 +105,14 @@ export class PedidosService {
   /** PATCH /api/operaciones/pedidos/:id/prioridad — TODO backend: no existe todavía. */
   cambiarPrioridad(id: number, prioridad: string): Observable<Pedido> {
     const cuerpo = { prioridadId: this.idPrioridad(prioridad) };
-    console.log('[PEDIDOS] JSON:', JSON.stringify({ id, ...cuerpo }, null, 2));
+    void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...cuerpo });
     return this.api.patch<PedidoApi>(`/api/operaciones/pedidos/${id}/prioridad`, cuerpo, () => this.aFilaDesdeActual(id, { prioridad }))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
   }
 
   /** POST /api/operaciones/pedidos/:id/cancelar — TODO backend: no existe todavía. */
   cancelar(id: number, c: CancelacionForm): Observable<Pedido> {
-    console.log('[PEDIDOS] JSON:', JSON.stringify({ id, ...c }, null, 2));
+    void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...c });
     return this.api.post<PedidoApi>(`/api/operaciones/pedidos/${id}/cancelar`, c, () => this.aFilaDesdeActual(id, { estado: 'Cancelado', motivoCancelacion: c.motivo, comentarioCancelacion: c.comentario }))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
   }

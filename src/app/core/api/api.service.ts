@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../utils/cifrado';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, defer, of } from 'rxjs';
@@ -20,27 +22,27 @@ export class ApiService {
   }
 
   get<T>(ruta: string, mock: () => T, params?: Params): Observable<T> {
-    console.log(`[GET] ${this.url(ruta)}`, JSON.stringify(params ?? {}, null, 2));
+    void registrarJsonCifrado('[GET]', { ruta: this.url(ruta), datos: params ?? {} });
     return this.usaMock ? defer(() => of(mock())) : this.http.get<T>(this.url(ruta), { params: this.params(params) });
   }
 
   post<T>(ruta: string, cuerpo: unknown, mock: () => T): Observable<T> {
-    console.log(`[POST] ${this.url(ruta)}`, JSON.stringify(cuerpo, null, 2));
+    void registrarJsonCifrado('[POST]', { ruta: this.url(ruta), datos: cuerpo });
     return this.usaMock ? defer(() => of(mock())) : this.http.post<T>(this.url(ruta), cuerpo);
   }
 
   put<T>(ruta: string, cuerpo: unknown, mock: () => T): Observable<T> {
-    console.log(`[PUT] ${this.url(ruta)}`, JSON.stringify(cuerpo, null, 2));
+    void registrarJsonCifrado('[PUT]', { ruta: this.url(ruta), datos: cuerpo });
     return this.usaMock ? defer(() => of(mock())) : this.http.put<T>(this.url(ruta), cuerpo);
   }
 
   patch<T>(ruta: string, cuerpo: unknown, mock: () => T): Observable<T> {
-    console.log(`[PATCH] ${this.url(ruta)}`, JSON.stringify(cuerpo, null, 2));
+    void registrarJsonCifrado('[PATCH]', { ruta: this.url(ruta), datos: cuerpo });
     return this.usaMock ? defer(() => of(mock())) : this.http.patch<T>(this.url(ruta), cuerpo);
   }
 
   delete<T>(ruta: string, mock: () => T): Observable<T> {
-    console.log(`[DELETE] ${this.url(ruta)}`);
+    void registrarJsonCifrado('[DELETE]', { ruta: this.url(ruta) });
     return this.usaMock ? defer(() => of(mock())) : this.http.delete<T>(this.url(ruta));
   }
 }

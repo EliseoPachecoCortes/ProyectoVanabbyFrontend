@@ -139,3 +139,19 @@ Consultar [RESPUESTAS_HTTP.md](RESPUESTAS_HTTP.md)
 para conocer la implementación y las pruebas realizadas.
 
 Las pruebas con el backend definitivo permanecen pendientes.
+
+---
+
+## Actualización — Cifrado de registros
+
+Se implementaron las funciones Hatsune y Miku mediante
+Web Crypto API y AES-GCM de 256 bits.
+
+Consultar [CIFRADO_FRONTEND.md](CIFRADO_FRONTEND.md)
+para conocer su funcionamiento, alcance y limitaciones.
+
+Los contratos JSON y las solicitudes HTTP permanecen
+sin modificaciones.
+
+La conexión con el backend y la adaptación de los
+endpoints continúan pendientes.

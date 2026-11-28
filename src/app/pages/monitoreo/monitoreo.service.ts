@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
@@ -37,7 +39,7 @@ export class MonitoreoService {
 
   /** Carga todo el tablero. Se imprime un resumen de las consultas disparadas al entrar a la pantalla. */
   cargar(): void {
-    console.log('[MONITOREO] JSON:', JSON.stringify({
+    void registrarJsonCifrado('[MONITOREO] JSON:', {
       consultas: [
         '/monitoreo/pedidos/kpis', '/monitoreo/productos/ranking', '/monitoreo/ventas',
         '/monitoreo/pedidos/seguimiento', '/monitoreo/almacen/materia-critica', '/monitoreo/almacen/por-caducar',
@@ -45,7 +47,7 @@ export class MonitoreoService {
         '/monitoreo/proveedores/tiempos', '/monitoreo/pedidos/pasos',
       ],
       periodos: PERIODOS,
-    }, null, 2));
+    });
 
     const porCadaPeriodo = <T>(ruta: string, mock: (p: Periodo) => T) =>
       forkJoin(PERIODOS.map((p) => this.api.get<T>(ruta, () => mock(p), { periodo: p })));

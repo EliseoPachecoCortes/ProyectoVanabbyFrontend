@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, ElementRef, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Envio, EstadoEnvio, textoEnvio } from '../../models/envio.model';
@@ -62,7 +64,7 @@ export class EstadoEnvioModalComponent {
     };
 
     this.jsonGenerado.set(JSON.stringify(datos, null, 2));
-    console.info('[Envios - Estado] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Envios - Estado] JSON generado:', this.jsonGenerado());
 
     this.mensaje.set('La actualización de estado está pendiente de integración con Java.');
   }

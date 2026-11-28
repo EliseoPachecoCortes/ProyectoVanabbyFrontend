@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { ApiService } from '../../core/api/api.service';
@@ -61,7 +63,7 @@ export class AlmacenService {
   /** POST /api/produccion/ingredientes. `cantidad`/`minimo`/`categoria` se envían igual aunque el backend aún no los guarde. */
   crear(f: InsumoForm): Observable<Insumo> {
     const cuerpo = this.aCuerpo(f);
-    console.log('[ALMACEN] JSON:', JSON.stringify(cuerpo, null, 2));
+    void registrarJsonCifrado('[ALMACEN] JSON:', cuerpo);
     return this.api.post<IngredienteApi>('/api/produccion/ingredientes', cuerpo, () => this.aFilaMock(Date.now(), f)).pipe(
       map((r) => aInsumo(r, this.unidades().find((u) => u.id === r.unidadMedidaId)?.simbolo ?? '')),
       tap((i) => this.insumos.update((l) => [...l, i])),
@@ -71,7 +73,7 @@ export class AlmacenService {
   /** PUT /api/produccion/ingredientes/:id — el backend aún no expone este endpoint; en mock se devuelve el registro actualizado. */
   actualizar(id: number, f: InsumoForm): Observable<Insumo> {
     const cuerpo = this.aCuerpo(f);
-    console.log('[ALMACEN] JSON:', JSON.stringify({ id, ...cuerpo }, null, 2));
+    void registrarJsonCifrado('[ALMACEN] JSON:', { id, ...cuerpo });
     return this.api.put<IngredienteApi>(`/api/produccion/ingredientes/${id}`, cuerpo, () => this.aFilaMock(id, f)).pipe(
       map((r) => aInsumo(r, this.unidades().find((u) => u.id === r.unidadMedidaId)?.simbolo ?? '')),
       tap((n) => this.insumos.update((l) => l.map((x) => (x.id === id ? n : x)))),
@@ -80,7 +82,7 @@ export class AlmacenService {
 
   /** DELETE /api/produccion/ingredientes/:id — ídem: el backend aún no lo tiene implementado. */
   eliminar(id: number): Observable<unknown> {
-    console.log('[ALMACEN] JSON:', JSON.stringify({ id }, null, 2));
+    void registrarJsonCifrado('[ALMACEN] JSON:', { id });
     return this.api.delete(`/api/produccion/ingredientes/${id}`, () => null).pipe(
       tap(() => this.insumos.update((l) => l.filter((x) => x.id !== id))),
     );

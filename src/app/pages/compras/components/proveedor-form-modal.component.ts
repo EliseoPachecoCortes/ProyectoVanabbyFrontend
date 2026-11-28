@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, OnInit, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Proveedor, ProveedorForm } from '../../../core/models/compras.models';
@@ -52,7 +54,7 @@ export class ProveedorFormModalComponent implements OnInit {
       notas: f.notas.trim(), calle: f.calle.trim(), numExt: f.numExt.trim(), numInt: f.numInt.trim(), colonia: f.colonia.trim(),
       municipio: f.municipio.trim(), estado: f.estado.trim(), cp: f.cp.trim(),
     };
-    console.log('[COMPRAS] JSON:', JSON.stringify(payload, null, 2));
+    void registrarJsonCifrado('[COMPRAS] JSON:', payload);
     this.guardado.emit(payload);
   }
 }

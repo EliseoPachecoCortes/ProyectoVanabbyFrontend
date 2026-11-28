@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../core/utils/cifrado';
 import { Component, computed, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PagosModalsComponent, TipoModalPago } from './components/pagos-modals/pagos-modals.component';
@@ -116,7 +118,7 @@ export class PagosComponent {
     if (!this.validarConteo()) return;
 
     this.jsonGenerado.set(JSON.stringify(this.datosCorte(), null, 2));
-    console.info('[Pagos - Corte de caja] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Pagos - Corte de caja] JSON generado:', this.jsonGenerado());
     this.ir('cerrada');
   }
 
@@ -204,7 +206,7 @@ export class PagosComponent {
     }
 
     this.generarJson();
-    console.info('[Pagos] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Pagos] JSON generado:', this.jsonGenerado());
     this.mensajePago.set('El registro de pagos todavía no está conectado al backend.');
   }
 

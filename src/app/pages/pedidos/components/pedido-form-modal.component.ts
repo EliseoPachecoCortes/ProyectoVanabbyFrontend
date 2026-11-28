@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, OnInit, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MonedaPipe } from '../../../core/fecha-actual.pipe';
@@ -107,7 +109,7 @@ export class PedidoFormModalComponent implements OnInit {
 
     if (Object.keys(errores).length) return;
 
-    console.log('[PEDIDOS] JSON:', JSON.stringify(payload, null, 2));
+    void registrarJsonCifrado('[PEDIDOS] JSON:', payload);
     this.guardado.emit(payload);
   }
 }

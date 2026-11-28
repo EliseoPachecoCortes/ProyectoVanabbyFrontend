@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -154,7 +156,7 @@ export class ClienteFormModalComponent {
     }
 
     this.generarJson();
-    console.info('[Clientes] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Clientes] JSON generado:', this.jsonGenerado());
 
     const cliente = this.clienteEdicion();
     const direccion = cliente ? direccionCliente(cliente) : null;

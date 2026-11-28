@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Component, OnDestroy, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
 import { BootstrapCssService } from '../../core/bootstrap-css.service';
 import { Insumo, InsumoForm } from '../../core/models/almacen.models';
@@ -45,7 +47,7 @@ export class AlmacenPage implements OnInit, OnDestroy {
   mostrarVista(v: Vista) { this.vista.set(v); window.scrollTo(0, 0); }
 
   ver(i: Insumo) {
-    console.log('[ALMACEN - Detalle] JSON:', JSON.stringify(i, null, 2));
+    void registrarJsonCifrado('[ALMACEN - Detalle] JSON:', i);
     this.seleccionado.set(i);
     this.mostrarVista('detalle');
     this.v.toast(`Detalle del insumo «${i.nombre}» consultado.`, 'consultar');

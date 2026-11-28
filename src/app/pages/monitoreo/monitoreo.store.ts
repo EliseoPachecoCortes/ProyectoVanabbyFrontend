@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Bitacora, Periodo, PeriodoTab, Tracking, VistaId } from '../../core/models/monitoreo.models';
@@ -131,7 +133,7 @@ export class MonitoreoStore implements OnDestroy {
       return;
     }
 
-    console.log('[MONITOREO - Seguimiento] JSON:', JSON.stringify({ folio }, null, 2));
+    void registrarJsonCifrado('[MONITOREO - Seguimiento] JSON:', { folio });
     const t = this.api.tracking().find((x) => x.folio === folio);
     if (t) {
       this.tituloSeguimiento.set(`Seguimiento en Tiempo Real ${t.folio}`);
@@ -150,10 +152,10 @@ export class MonitoreoStore implements OnDestroy {
 
     this.menuAbierto.set(null);
     if (a !== 'seguir') {
-      console.log('[MONITOREO - Accion] JSON:', JSON.stringify({
+      void registrarJsonCifrado('[MONITOREO - Accion] JSON:', {
         accion: a,
         folio: t.folio,
-      }, null, 2));
+      });
     }
     if (a === 'seguir') this.abrirSeguimiento(t.folio);
     if (a === 'contactar') this.v.toast(`Solicitud de contacto con ${t.cliente} realizada.`, 'crear');
@@ -255,11 +257,11 @@ export class MonitoreoStore implements OnDestroy {
     if (grupo === 'clientes') { this.periodoClientes.set(p); this.ventasSel.set(this.efectivo(p)); }
     if (grupo === 'almacen') this.periodoAlm.set(p);
 
-    console.log('[MONITOREO - Periodo] JSON:', JSON.stringify({
+    void registrarJsonCifrado('[MONITOREO - Periodo] JSON:', {
       modulo: grupo,
       periodo: p,
       periodoEfectivo: this.efectivo(p),
-    }, null, 2));
+    });
     const periodo = p === 'hoy' ? 'hoy' : p === 'semana' ? 'los últimos 7 días' : p === 'mes' ? 'los últimos 30 días' : 'el periodo personalizado';
     const modulo = grupo === 'almacen' ? 'almacén' : grupo;
     this.v.toast(`Consulta de ${modulo} actualizada para ${periodo}.`, 'consultar');
@@ -341,12 +343,12 @@ export class MonitoreoStore implements OnDestroy {
 
     const termino = this.audBuscar().trim();
 
-    console.log('[MONITOREO - Consulta auditoria] JSON:', JSON.stringify({
+    void registrarJsonCifrado('[MONITOREO - Consulta auditoria] JSON:', {
       buscar: termino,
       rol: this.audRol(),
       modulo: this.audModulo(),
       soloSensibles: this.soloSensibles(),
-    }, null, 2));
+    });
     const detalle = termino ? ` para «${termino}»` : '';
     this.v.toast(`Consulta de auditoría completada${detalle}: ${this.bitacoraFiltrada().length} registro(s).`, 'consultar');
   }
@@ -386,9 +388,9 @@ export class MonitoreoStore implements OnDestroy {
       this.ir('v-inspeccion');
       return;
     }
-    console.log('[MONITOREO - Inspeccion] JSON:', JSON.stringify({
+    void registrarJsonCifrado('[MONITOREO - Inspeccion] JSON:', {
       id: r.id,
-    }, null, 2));
+    });
     this.inspeccion.set(r);
     this.ir('v-inspeccion');
     this.v.toast(`Registro de auditoría #${r.id} consultado.`, 'consultar');
@@ -404,10 +406,10 @@ export class MonitoreoStore implements OnDestroy {
       return;
     }
 
-    console.log('[MONITOREO - Reporte] JSON:', JSON.stringify({
+    void registrarJsonCifrado('[MONITOREO - Reporte] JSON:', {
       id: this.inspeccion()?.id ?? null,
       formato: 'pdf',
-    }, null, 2));
+    });
     this.v.toast('Reporte de auditoría listo para imprimir.', 'consultar');
     window.print();
   }
@@ -419,7 +421,7 @@ export class MonitoreoStore implements OnDestroy {
     ['ID', 'Fecha', 'Hora', 'Usuario', 'Rol', 'Módulo', 'Acción', 'Registro', 'Anterior', 'Nuevo', 'IP', 'Dispositivo'],
     ...this.bitacoraFiltrada().map((b) => [b.id, b.fecha, b.hora, b.usuario, b.rol, b.modulo, b.accion, b.registro, b.anterior, b.nuevo, b.ip, b.dispositivo]),
   ];
-  console.log('[MONITOREO] JSON:', JSON.stringify({ accion: 'exportar-bitacora', filtros: { buscar: this.audBuscar(), rol: this.audRol(), modulo: this.audModulo(), soloSensibles: this.soloSensibles() }, totalFilas: filas.length - 1 }, null, 2));
+  void registrarJsonCifrado('[MONITOREO] JSON:', { accion: 'exportar-bitacora', filtros: { buscar: this.audBuscar(), rol: this.audRol(), modulo: this.audModulo(), soloSensibles: this.soloSensibles() }, totalFilas: filas.length - 1 });
   const csv = filas.map((f) => f.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));

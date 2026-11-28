@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, HostListener, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -78,7 +80,7 @@ export class PagosModalsComponent {
 
   generarJson(datos: object, operacion: string): void {
     this.jsonGenerado.set(JSON.stringify(datos, null, 2));
-    console.info('[Pagos - ' + operacion + '] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Pagos - ' + operacion + '] JSON generado:', this.jsonGenerado());
   }
 
   generarReporte(): void {

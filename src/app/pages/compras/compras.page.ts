@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Compra, LineaOrden, Proveedor, ProveedorForm, RecepcionLinea } from '../../core/models/compras.models';
@@ -59,7 +61,7 @@ export class ComprasPage implements OnInit {
   ngOnInit() { this.svc.cargar(); }
 
   verProveedores() {
-    console.log('[COMPRAS - Proveedores] JSON:', JSON.stringify(this.svc.proveedores(), null, 2));
+    void registrarJsonCifrado('[COMPRAS - Proveedores] JSON:', this.svc.proveedores());
     this.listaAbierta.set(true);
     this.v.toast(`Listado de proveedores consultado: ${this.svc.proveedores().length} proveedor(es).`, 'consultar');
   }
@@ -124,7 +126,7 @@ export class ComprasPage implements OnInit {
 
   this.guardando.set(true);
   const cuerpo = { proveedorId: Number(this.proveedorSel()) || null, fechaEsperada: this.fechaEsperada() || null, items: this.orden() };
-  console.log('[COMPRAS] JSON:', JSON.stringify(cuerpo, null, 2));
+  void registrarJsonCifrado('[COMPRAS] JSON:', cuerpo);
   this.svc.registrar(Number(this.proveedorSel()), this.fechaEsperada() || null, this.orden()).subscribe({
     next: (c) => {
       this.guardando.set(false);

@@ -1,3 +1,5 @@
+// K.I.S.S: Keep on simple stupid
+import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { finalize } from 'rxjs';
 import { validarIdentificador } from '../../../core/utils/validaciones';
@@ -49,7 +51,7 @@ export class EliminarClienteModalComponent {
       cliente_id: cliente.cliente_id
     }, null, 2));
 
-    console.info('[Clientes - Eliminación] JSON generado:', this.jsonGenerado());
+    void registrarJsonCifrado('[Clientes - Eliminación] JSON generado:', this.jsonGenerado());
 
     this.eliminando.set(true);
     this.mensaje.set('');

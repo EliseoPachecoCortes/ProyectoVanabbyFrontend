@@ -45,7 +45,6 @@ export class VanabbyService {
     t.className = 'toast ' + tipo;
     t.textContent = mensaje;
     cont.appendChild(t);
-    console.info(`[VANABBY] (${tipo || 'info'}) ${mensaje}`);
     setTimeout(() => t.remove(), 3000);
   }
 

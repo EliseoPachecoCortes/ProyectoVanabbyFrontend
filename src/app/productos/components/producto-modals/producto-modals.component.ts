@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { validarProducto } from '../../validaciones';
+import { validarIdentificador } from '../../../core/utils/validaciones';
 import {
   Categoria,
   Producto,
@@ -195,10 +197,41 @@ export class ProductoModalsComponent implements OnDestroy {
   }
 
   guardar(): void {
-    if (this.formulario.invalid) {
+    if (this.enviando()) return;
+
+    this.jsonGenerado.set('');
+
+    const error = validarProducto(this.formulario.getRawValue());
+
+    if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
-      this.mensajeFormulario.set('Revisa los campos obligatorios y sus valores.');
+      this.mensajeFormulario.set(error || 'Revisa los campos obligatorios y sus valores.');
       return;
+    }
+
+    const categoria = this.formulario.controls.categoria_id.value;
+
+    if (categoria && !this.categorias().some(
+      c => String(c.categoria_id) === String(categoria)
+    )) {
+      this.mensajeFormulario.set('La categoria seleccionada no existe.');
+      return;
+    }
+
+    const actual = this.producto();
+
+    if (this.modoEdicion()) {
+      if (!actual || !validarIdentificador(actual.producto_id)) {
+        this.mensajeFormulario.set('El identificador del producto no es valido.');
+        return;
+      }
+
+      const inventarioId = datoInventario(actual, 'inv_producto_id');
+
+      if (inventarioId != null && !validarIdentificador(inventarioId)) {
+        this.mensajeFormulario.set('El identificador del inventario no es valido.');
+        return;
+      }
     }
 
     const producto = this.producto();
@@ -244,7 +277,13 @@ export class ProductoModalsComponent implements OnDestroy {
 
   confirmarEliminacion(): void {
     const producto = this.producto();
-    if (!producto) return;
+    if (!producto || this.eliminando()) return;
+
+    if (!validarIdentificador(producto.producto_id)) {
+      this.jsonGenerado.set('');
+      this.mensajeEliminacion.set('El identificador del producto no es valido.');
+      return;
+    }
 
     this.jsonGenerado.set(JSON.stringify({
       producto_id: producto.producto_id

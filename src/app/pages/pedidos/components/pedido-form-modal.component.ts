@@ -6,6 +6,9 @@ import { aISO } from '../../../core/utils/fechas';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
 import { COSTO_ENVIO } from '../pedidos.service';
 
+import { validarPedido, validarProductoPedido } from '../validaciones';
+import { validarIdentificador, validarEntero } from '../../../core/utils/validaciones';
+
 const CLIENTE_VACIO: ClientePedido = { id: 0, nombre: '', telefono: '', direccionId: null, calle: '', numExt: '', numInt: '', colonia: '', municipio: '', estado: '', cp: '' };
 
 @Component({
@@ -33,7 +36,6 @@ export class PedidoFormModalComponent implements OnInit {
   borrador = signal<ItemPedido[]>([]);
   fechaMin = '';
 
-  /** Siempre vacío: no se usa para bloquear el envío, solo para que el template compile. */
   errores = signal<Record<string, string>>({});
 
   clientesFiltrados = computed(() => this.clientes().filter((c) => c.nombre.toLowerCase().includes(this.buscar().toLowerCase())));
@@ -59,22 +61,52 @@ export class PedidoFormModalComponent implements OnInit {
 
   agregarProducto() {
     const prod = this.producto(Number(this.prodSel));
-    if (!prod) return;
-    const cantidad = Math.max(1, parseInt(String(this.cantidad), 10) || 1);
+    const error = validarProductoPedido(prod, this.cantidad);
+
+    if (error || !prod) {
+      this.errores.update(e => ({ ...e, items: error }));
+      return;
+    }
+
+    const cantidad = Number(this.cantidad);
+    this.errores.update(e => ({ ...e, items: '' }));
     const lista = this.borrador().map((i) => ({ ...i }));
     const ex = lista.find((i) => i.productoId === prod.id);
+    if (ex && !validarEntero(ex.cantidad + cantidad, 1)) {
+      this.errores.update(e => ({ ...e, items: 'La cantidad total no es valida.' }));
+      return;
+    }
+
     if (ex) ex.cantidad += cantidad; else lista.push({ productoId: prod.id, cantidad, precio: prod.precio });
     this.borrador.set(lista);
     this.cantidad = 1;
   }
   quitar(idx: number) { this.borrador.update((l) => l.filter((_, i) => i !== idx)); }
 
-  /** Sin validaciones bloqueantes: el JSON se arma y se emite siempre, con o sin datos. */
   guardar() {
     const payload: PedidoForm = {
       clienteId: Number(this.clienteSel()), fecha: this.fecha, hora: this.hora, modalidad: this.modalidad as ModalidadPedido,
       prioridad: this.prioridad, items: this.borrador().map((i) => ({ ...i })),
     };
+    const errores = validarPedido(
+      payload,
+      this.clientes(),
+      this.productos(),
+      this.prioridades(),
+      this.fechaMin
+    );
+
+    const actual = this.pedido();
+
+    if (actual && (!validarIdentificador(actual.id) ||
+                   actual.estado === 'Cancelado')) {
+      errores['general'] = 'El pedido no se puede modificar.';
+    }
+
+    this.errores.set(errores);
+
+    if (Object.keys(errores).length) return;
+
     console.log('[PEDIDOS] JSON:', JSON.stringify(payload, null, 2));
     this.guardado.emit(payload);
   }

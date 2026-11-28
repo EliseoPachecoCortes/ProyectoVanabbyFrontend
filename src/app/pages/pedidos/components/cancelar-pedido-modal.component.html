@@ -18,6 +18,10 @@
         <textarea id="comentarioCancel" rows="3" placeholder="Escribe el motivo o agrega más detalles..." [(ngModel)]="comentario"></textarea>
       </div>
     </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
     <div class="modal__foot">
       <button class="btn btn-light" (click)="cerrar.emit()">Volver</button>
       <button class="btn btn-salmon" (click)="confirmar()">Confirmar</button>

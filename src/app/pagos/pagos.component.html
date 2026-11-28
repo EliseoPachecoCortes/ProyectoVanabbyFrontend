@@ -217,6 +217,10 @@
                   [value]="conteoReal()" (input)="actualizarConteo($event)"></div>
               <p class="resultado-conciliacion">Diferencia: <output>{{ diferenciaCaja() }}</output></p></section>
           </div><footer class="pie-resumen-corte"><dl class="lista-resumen"><div><dt>IVA de referencia (16%)</dt><dd>—</dd></div></dl></footer></article>
+          @if (mensajePago()) {
+            <p class="mensaje-operacion" role="alert">{{ mensajePago() }}</p>
+          }
+
           <footer class="acciones-vista acciones-corte">
             <button type="button" class="boton-secundario" (click)="abrirModal('reporte')">Imprimir reporte</button>
             <button type="button" class="boton-principal" (click)="cerrarCaja()">Confirmar y cerrar caja</button>

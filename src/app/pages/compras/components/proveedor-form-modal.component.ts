@@ -3,6 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { Proveedor, ProveedorForm } from '../../../core/models/compras.models';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
 
+import { validarProveedor } from '../validaciones';
+import { validarIdentificador } from '../../../core/utils/validaciones';
+
 const VACIO = (): ProveedorForm => ({
   nombre: '', contacto: '', telefono: '', correo: '', notas: '', calle: '', numExt: '', numInt: '', colonia: '', municipio: '', estado: '', cp: '',
 });
@@ -27,8 +30,22 @@ export class ProveedorFormModalComponent implements OnInit {
     this.f = { ...resto };
   }
 
-  /** Sin validaciones bloqueantes: el JSON se arma y se emite siempre, con o sin datos. */
   guardar() {
+    const error = validarProveedor(this.f);
+
+    if (error) {
+      this.errores.set({ general: error });
+      return;
+    }
+
+    const actual = this.proveedor();
+
+    if (actual && !validarIdentificador(actual.id)) {
+      this.errores.set({ general: 'El identificador del proveedor no es valido.' });
+      return;
+    }
+
+    this.errores.set({});
     const f = this.f;
     const payload: ProveedorForm = {
       ...f, nombre: f.nombre.trim(), telefono: f.telefono.replace(/\s/g, ''), correo: f.correo.trim(), contacto: f.contacto.trim(),

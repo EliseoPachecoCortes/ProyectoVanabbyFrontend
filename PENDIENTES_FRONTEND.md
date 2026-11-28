@@ -115,3 +115,15 @@ procesados por el navegador frente al propio usuario del navegador.
 Este documento no constituye una lista exhaustiva de errores.
 Deberá actualizarse conforme se realicen las pruebas y se complete
 la integración del sistema.
+
+---
+
+## Actualización — 28 de noviembre de 2026
+
+Se implementaron las validaciones iniciales de los ocho módulos.
+
+Consultar [VALIDACIONES_FRONTEND.md](VALIDACIONES_FRONTEND.md)
+para conocer los cambios, limitaciones y pruebas pendientes.
+
+La implementación compila correctamente, pero todavía requiere
+revisión funcional y validación de las reglas de negocio.

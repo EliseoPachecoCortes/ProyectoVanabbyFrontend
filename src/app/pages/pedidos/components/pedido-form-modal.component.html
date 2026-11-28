@@ -52,6 +52,13 @@
         }
       </ul>
       <div class="linea-envio"><span>Envío (Oaxaca, Oaxaca):</span><span>{{ envioBorrador() | moneda }}</span></div>
+      @if (errores()['general']) {
+        <p class="error" role="alert">{{ errores()['general'] }}</p>
+      }
+      @if (errores()['prioridad']) {
+        <p class="error" role="alert">{{ errores()['prioridad'] }}</p>
+      }
+
       <div class="total-box"><strong>TOTAL MXN:</strong><strong>{{ totalBorrador() | moneda }}</strong></div>
     </div>
     <div class="modal__foot">

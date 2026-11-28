@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { validarInsumo } from '../validaciones';
+import { validarIdentificador } from '../../../core/utils/validaciones';
 import { Insumo, InsumoForm, UnidadMedida } from '../../../core/models/almacen.models';
 
 /** Formulario compartido de alta/edición. Se crea al abrirse, así que su estado siempre parte limpio. */
@@ -19,7 +21,6 @@ export class InsumoFormComponent implements OnInit {
   editando = computed(() => !!this.insumo());
   f: InsumoForm = { nombre: '', categoria: '', unidadId: null, cantidad: null, minimo: null, costo: null, caducidad: '' };
 
-  /** Siempre vacío: no se usa para bloquear el guardado, solo para que el template compile. */
   error = signal<string>('');
 
   ngOnInit() {
@@ -27,8 +28,29 @@ export class InsumoFormComponent implements OnInit {
     if (i) this.f = { nombre: i.nombre, categoria: i.categoria, unidadId: i.unidadId, cantidad: i.existencia, minimo: i.minimo, costo: i.costo, caducidad: i.caducidad ?? '' };
   }
 
-  /** Sin validaciones bloqueantes: el JSON se arma y se emite siempre, con o sin datos. */
   guardar() {
+    if (this.guardando()) return;
+
+    const error = validarInsumo(
+      this.f,
+      this.categorias(),
+      this.unidades()
+    );
+
+    if (error) {
+      this.error.set(error);
+      return;
+    }
+
+    const insumo = this.insumo();
+
+    if (insumo && !validarIdentificador(insumo.id)) {
+      this.error.set('El identificador del insumo no es valido.');
+      return;
+    }
+
+    this.error.set('');
+
     console.log('[ALMACEN] JSON:', JSON.stringify(this.f, null, 2));
     this.guardado.emit({ ...this.f });
   }

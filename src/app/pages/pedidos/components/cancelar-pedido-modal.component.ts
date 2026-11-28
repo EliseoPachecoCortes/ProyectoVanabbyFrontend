@@ -1,7 +1,9 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CancelacionForm, MOTIVOS_CANCELACION, Pedido } from '../../../core/models/pedidos.models';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
+
+import { validarCancelacion } from '../validaciones';
 
 @Component({ selector: 'app-cancelar-pedido-modal', imports: [FormsModule, VbModalComponent], templateUrl: './cancelar-pedido-modal.component.html' })
 export class CancelarPedidoModalComponent {
@@ -12,5 +14,19 @@ export class CancelarPedidoModalComponent {
   motivo = MOTIVOS_CANCELACION[0];
   comentario = '';
 
-  confirmar() { this.confirmado.emit({ motivo: this.motivo, comentario: this.comentario.trim() }); }
+  readonly error = signal('');
+
+  confirmar() {
+    const datos = {
+      motivo: this.motivo,
+      comentario: this.comentario.trim()
+    };
+
+    const error = validarCancelacion(this.pedido(), datos);
+    this.error.set(error);
+
+    if (error) return;
+
+    this.confirmado.emit(datos);
+  }
 }

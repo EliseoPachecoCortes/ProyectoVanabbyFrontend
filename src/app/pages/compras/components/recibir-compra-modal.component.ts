@@ -1,5 +1,6 @@
-import { Component, OnInit, input, output } from '@angular/core';
+import { Component, OnInit, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { validarRecepcion } from '../validaciones';
 import { Compra, RecepcionLinea } from '../../../core/models/compras.models';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
 
@@ -9,7 +10,7 @@ import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
   imports: [FormsModule, VbModalComponent],
   template: `
     <vb-modal (cerrar)="cerrar.emit()">
-      <form class="modal modal--lg" novalidate (ngSubmit)="confirmar.emit(lineas)">
+      <form class="modal modal--lg" novalidate (ngSubmit)="guardar()">
         <div class="modal__head"><span style="margin:auto">Recibir compra CMP-{{ compra().id }} · {{ compra().proveedor }}</span><button type="button" (click)="cerrar.emit()">×</button></div>
         <div class="modal__body">
           <p class="muted small">Captura el lote y la caducidad de cada insumo recibido. Las existencias del almacén aumentan al confirmar.</p>
@@ -27,6 +28,10 @@ import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
             </tbody>
           </table>
         </div>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
         <div class="modal__foot">
           <span class="muted small" style="align-self:center">La caducidad es opcional para insumos que no caducan.</span>
           <div>
@@ -42,6 +47,16 @@ export class RecibirCompraModalComponent implements OnInit {
   confirmar = output<RecepcionLinea[]>();
   cerrar = output<void>();
   lineas: RecepcionLinea[] = [];
+  readonly error = signal('');
+
+  guardar() {
+    const error = validarRecepcion(this.compra(), this.lineas);
+    this.error.set(error);
+
+    if (error) return;
+
+    this.confirmar.emit(this.lineas);
+  }
 
   ngOnInit() {
     const c = this.compra();

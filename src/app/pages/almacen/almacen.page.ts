@@ -10,6 +10,8 @@ import { InsumoFormComponent } from './components/insumo-form.component';
 import { InsumosListaComponent } from './components/insumos-lista.component';
 import { ResumenAlmacenComponent } from './components/resumen-almacen.component';
 
+import { validarIdentificador } from '../../core/utils/validaciones';
+
 type Vista = 'listado' | 'detalle' | 'formulario';
 
 /**
@@ -61,6 +63,8 @@ export class AlmacenPage implements OnInit, OnDestroy {
   }
 
   guardar(f: InsumoForm) {
+    if (this.guardando()) return;
+
     const i = this.editando() ? this.seleccionado() : null;
     const peticion = i ? this.svc.actualizar(i.id, f) : this.svc.crear(f);
     this.guardando.set(true);
@@ -75,6 +79,11 @@ export class AlmacenPage implements OnInit, OnDestroy {
   }
 
   confirmarEliminar(i: Insumo) {
+    if (!validarIdentificador(i.id)) {
+      this.v.toast('El identificador del insumo no es valido.', 'error');
+      return;
+    }
+
     this.svc.eliminar(i.id).subscribe(() => {
       this.v.toast(`Insumo «${i.nombre}» eliminado correctamente.`, 'eliminar');
       this.eliminando.set(null);

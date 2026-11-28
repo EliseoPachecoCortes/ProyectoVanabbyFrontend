@@ -6,6 +6,8 @@ import { VbConfirmComponent } from '../../shared/ui/vb-confirm.component';
 import { VbShellComponent } from '../../shared/ui/vb-shell.component';
 import { AlmacenService } from '../almacen/almacen.service';
 import { ComprasService } from './compras.service';
+import { validarOrden } from './validaciones';
+import { validarIdentificador, validarDecimal } from '../../core/utils/validaciones';
 import { HistorialComprasComponent } from './components/historial-compras.component';
 import { InsumosPanelComponent } from './components/insumos-panel.component';
 import { LineaVista, OrdenCompraComponent } from './components/orden-compra.component';
@@ -80,14 +82,46 @@ export class ComprasPage implements OnInit {
       ? l.map((x) => (x.ingredienteId === id ? { ...x, cantidad: x.cantidad + 1 } : x))
       : [...l, { ingredienteId: id, cantidad: 1 }]));
   }
-  cambiar(id: number, delta: number) { this.fijar(id, (this.orden().find((x) => x.ingredienteId === id)?.cantidad ?? 0) + delta); }
+  cambiar(id: number, delta: number) { this.fijar(id, Math.max(0, (this.orden().find((x) => x.ingredienteId === id)?.cantidad ?? 0) + delta)); }
   /** Cantidad <= 0 equivale a quitar el renglón. */
   fijar(id: number, cantidad: number) {
+    if (!validarDecimal(cantidad)) {
+      this.v.toast('Introduce una cantidad valida.', 'error');
+      return;
+    }
+
     this.orden.update((l) => l.map((x) => (x.ingredienteId === id ? { ...x, cantidad } : x)).filter((x) => x.cantidad > 0));
   }
   quitar(id: number) { this.orden.update((l) => l.filter((x) => x.ingredienteId !== id)); }
 
   registrarCompra() {
+  if (this.guardando()) return;
+
+  const error = validarOrden(
+    this.proveedorSel(),
+    this.fechaEsperada(),
+    this.orden()
+  );
+
+  if (error) {
+    this.v.toast(error, 'error');
+    return;
+  }
+
+  if (!this.svc.proveedores().some(
+    p => String(p.id) === this.proveedorSel()
+  )) {
+    this.v.toast('El proveedor seleccionado no existe.', 'error');
+    return;
+  }
+
+  if (this.orden().some(l => !this.almacen.insumos().some(
+    i => i.id === l.ingredienteId && validarDecimal(i.costo)
+  ))) {
+    this.v.toast('Hay insumos inexistentes o con costos invalidos.', 'error');
+    return;
+  }
+
   this.guardando.set(true);
   const cuerpo = { proveedorId: Number(this.proveedorSel()) || null, fechaEsperada: this.fechaEsperada() || null, items: this.orden() };
   console.log('[COMPRAS] JSON:', JSON.stringify(cuerpo, null, 2));
@@ -109,6 +143,11 @@ export class ComprasPage implements OnInit {
   }
 
   cancelarCompra(c: Compra) {
+    if (!validarIdentificador(c.id) || c.estado !== 'Pendiente') {
+      this.v.toast('La compra no se puede cancelar.', 'error');
+      return;
+    }
+
     if (!confirm(`¿Cancelar la compra CMP-${c.id} con ${c.proveedor}?`)) return;
     this.svc.cancelar(c.id).subscribe(() => this.v.toast(`Compra CMP-${c.id} cancelada correctamente.`, 'eliminar'));
   }
@@ -124,6 +163,11 @@ export class ComprasPage implements OnInit {
   }
 
   confirmarEliminar(p: Proveedor) {
+    if (!validarIdentificador(p.id)) {
+      this.v.toast('El identificador del proveedor no es valido.', 'error');
+      return;
+    }
+
     this.svc.eliminarProveedor(p.id).subscribe(() => { this.eliminando.set(null); this.v.toast(`Proveedor «${p.nombre}» eliminado correctamente.`, 'eliminar'); });
   }
 }

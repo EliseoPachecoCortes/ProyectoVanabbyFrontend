@@ -199,6 +199,11 @@
                   placeholder="Indicaciones u observaciones de la entrega" formControlName="notas"></textarea>
               </label>
             </fieldset>
+
+            @if (mensaje()) {
+              <p class="mensaje-operacion" role="alert">{{ mensaje() }}</p>
+            }
+
             <footer class="pie-tarjeta">
               <button type="button" class="boton-secundario" (click)="mostrarListado()">Cancelar</button>
               <button type="submit" class="boton-principal">

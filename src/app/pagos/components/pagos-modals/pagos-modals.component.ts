@@ -1,6 +1,8 @@
 import { Component, HostListener, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { validarExportacion, validarTicket } from '../../validaciones';
+
 export type TipoModalPago = 'exportar' | 'factura' | 'ticket' | 'reporte';
 
 interface FormularioExportacion {
@@ -25,6 +27,7 @@ interface FormularioExportacion {
 export class PagosModalsComponent {
   readonly modalActivo = signal<TipoModalPago | null>(null);
   readonly mensajeExportacion = signal('');
+  readonly mensajeTicket = signal('');
   readonly jsonGenerado = signal('');
   private datosModal: object = {};
   readonly papel = signal<'58' | '80'>('58');
@@ -46,6 +49,7 @@ export class PagosModalsComponent {
     this.datosModal = datos;
     this.jsonGenerado.set('');
     this.modalActivo.set(nombre);
+    this.mensajeTicket.set('');
 
     if (nombre === 'exportar') this.mensajeExportacion.set('');
     if (nombre === 'factura') this.generarJson(datos, 'Factura');
@@ -57,8 +61,15 @@ export class PagosModalsComponent {
   }
 
   exportar(): void {
-    if (this.formularioExportacion.invalid) {
+    this.jsonGenerado.set('');
+
+    const error = validarExportacion(
+      this.formularioExportacion.getRawValue()
+    );
+
+    if (error || this.formularioExportacion.invalid) {
       this.formularioExportacion.markAllAsTouched();
+      this.mensajeExportacion.set(error || 'Revisa los datos del reporte.');
       return;
     }
     this.generarJson(this.formularioExportacion.getRawValue(), 'Exportacion');
@@ -75,6 +86,17 @@ export class PagosModalsComponent {
   }
 
   generarTicket(impresora: string, copias: number, ajustarAncho: boolean): void {
+    this.jsonGenerado.set('');
+
+    const error = validarTicket(impresora, copias, this.papel());
+
+    if (error) {
+      this.mensajeTicket.set(error);
+      return;
+    }
+
+    this.mensajeTicket.set('');
+
     this.generarJson({
       ...this.datosModal,
       impresora: impresora,

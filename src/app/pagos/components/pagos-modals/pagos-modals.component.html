@@ -158,6 +158,10 @@
                 <label class="opcion-ajuste"><input #ajustarAncho type="checkbox" checked> Ajustar al ancho</label>
               </section>
 
+              @if (mensajeTicket()) {
+                <p class="mensaje-operacion" role="alert">{{ mensajeTicket() }}</p>
+              }
+
               <section class="vista-previa-ticket" aria-labelledby="titulo-vista-ticket">
                 <h3 id="titulo-vista-ticket">Vista previa · {{ papel() }} mm</h3>
                 <div class="fondo-ticket">

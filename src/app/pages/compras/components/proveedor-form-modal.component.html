@@ -18,6 +18,10 @@
       <div class="field"><input name="contacto" placeholder="Nombre de contacto (opcional)" [(ngModel)]="f.contacto"></div>
       <div class="field"><textarea name="notas" rows="3" placeholder="Notas (insumos que surte, horarios, condiciones...)" [(ngModel)]="f.notas"></textarea></div>
     </div>
+    @if (errores()['general']) {
+      <p class="error" role="alert">{{ errores()['general'] }}</p>
+    }
+
     <div class="modal__foot">
       <button type="button" class="btn btn-salmon" (click)="cerrar.emit()">Cancelar</button>
       <button type="submit" class="btn btn-green">Guardar <i class="bi bi-check-lg" aria-hidden="true"></i></button>

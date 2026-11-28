@@ -1,6 +1,8 @@
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { validarCliente } from '../../validaciones';
+import { validarIdentificador } from '../../../core/utils/validaciones';
 import {
   CampoClienteFormulario,
   Cliente,
@@ -104,12 +106,7 @@ export class ClienteFormModalComponent {
     this.formulario.reset(FORMULARIO_VACIO);
   }
 
-  generarJson(): void {
-    if (this.formulario.invalid) {
-      this.formulario.markAllAsTouched();
-      this.mensaje.set('Revisa los campos obligatorios y el formato del correo.');
-      return;
-    }
+  private generarJson(): void {
 
     const cliente = this.clienteEdicion();
     const direccion = cliente ? direccionCliente(cliente) : null;
@@ -127,10 +124,33 @@ export class ClienteFormModalComponent {
   }
 
   guardar(): void {
-    if (this.formulario.invalid) {
+    if (this.enviando()) return;
+
+    this.jsonGenerado.set('');
+
+    const error = validarCliente(this.formulario.getRawValue());
+
+    if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
-      this.mensaje.set('Revisa los campos obligatorios y el formato del correo.');
+      this.mensaje.set(error || 'Revisa el formato y longitud de los campos.');
       return;
+    }
+
+    const clienteActual = this.clienteEdicion();
+
+    if (clienteActual) {
+      const direccionActual = direccionCliente(clienteActual);
+
+      if (!validarIdentificador(clienteActual.cliente_id)) {
+        this.mensaje.set('El identificador del cliente no es valido.');
+        return;
+      }
+
+      if (direccionActual?.direccion_id != null &&
+          !validarIdentificador(direccionActual.direccion_id)) {
+        this.mensaje.set('El identificador de la direccion no es valido.');
+        return;
+      }
     }
 
     this.generarJson();

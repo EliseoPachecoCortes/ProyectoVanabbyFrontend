@@ -5,6 +5,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import { VanabbyService } from '../../core/vanabby.service';
 import { MonitoreoService } from './monitoreo.service';
 
+import {
+  validarPeriodo,
+  validarFolio,
+  validarBusquedaAuditoria,
+  validarOpcion,
+} from './validaciones';
+
 const TITULOS: Record<VistaId, string> = {
   'v-hub': 'Centro de Monitoreo Analítico VANABBY',
   'v-pedidos': 'Monitoreo de Pedidos y Envíos',
@@ -68,7 +75,17 @@ export class MonitoreoStore implements OnDestroy {
     this.router.navigate([], { fragment: id, replaceUrl: false });
   }
   private mostrarVista(id: string | null) {
-    this.vista.set(id && id in TITULOS ? (id as VistaId) : 'v-hub');
+    if ((id === 'v-auditoria' || id === 'v-inspeccion') &&
+        !this.autorizarAuditoria()) {
+      this.vista.set('v-hub');
+      return;
+    }
+
+    this.vista.set(
+      id && Object.prototype.hasOwnProperty.call(TITULOS, id)
+        ? (id as VistaId)
+        : 'v-hub'
+    );
     window.scrollTo({ top: 0 });
   }
 
@@ -90,6 +107,11 @@ export class MonitoreoStore implements OnDestroy {
   menuAbierto = signal<string | null>(null);
 
   filtrarTracking(estado: string) {
+    if (!validarOpcion(estado, Object.keys(this.claseEstado))) {
+      this.v.toast('El estado seleccionado no es valido.', 'error');
+      return;
+    }
+
     if (this.filtroTracking() === estado) return;
     this.filtroTracking.set(estado);
     this.v.toast(estado
@@ -103,6 +125,12 @@ export class MonitoreoStore implements OnDestroy {
   toggleMenu(folio: string) { this.menuAbierto.update((m) => (m === folio ? null : folio)); }
 
   abrirSeguimiento(folio: string) {
+    if (!validarFolio(folio) ||
+        !this.api.tracking().some(t => t.folio === folio)) {
+      this.v.toast('El pedido seleccionado no existe.', 'error');
+      return;
+    }
+
     console.log('[MONITOREO - Seguimiento] JSON:', JSON.stringify({ folio }, null, 2));
     const t = this.api.tracking().find((x) => x.folio === folio);
     if (t) {
@@ -113,6 +141,13 @@ export class MonitoreoStore implements OnDestroy {
   }
 
   accion(a: 'seguir' | 'contactar' | 'reasignar' | 'incidencia', t: Tracking) {
+    if (!['seguir', 'contactar', 'reasignar', 'incidencia'].includes(a) ||
+        !validarFolio(t.folio) ||
+        !this.api.tracking().some(x => x.folio === t.folio)) {
+      this.v.toast('La accion o el pedido no son validos.', 'error');
+      return;
+    }
+
     this.menuAbierto.set(null);
     if (a !== 'seguir') {
       console.log('[MONITOREO - Accion] JSON:', JSON.stringify({
@@ -137,11 +172,21 @@ export class MonitoreoStore implements OnDestroy {
   periodoAlm = signal<PeriodoTab>('hoy');
   filtroCat = signal('');
   modoRankingCambio(modo: 'mas' | 'menos') {
+    if (!['mas', 'menos'].includes(modo)) {
+      this.v.toast('El tipo de ranking no es valido.', 'error');
+      return;
+    }
+
     if (this.modoRanking() === modo) return;
     this.modoRanking.set(modo);
     this.v.toast(`Ranking actualizado: se muestran los productos ${modo === 'mas' ? 'más' : 'menos'} vendidos.`, 'consultar');
   }
   filtrarCategoria(categoria: string) {
+    if (!validarOpcion(categoria, ['Pasteles', 'Individual', 'Tartas'])) {
+      this.v.toast('La categoria seleccionada no es valida.', 'error');
+      return;
+    }
+
     if (this.filtroCat() === categoria) return;
     this.filtroCat.set(categoria);
     const detalle = categoria ? ` de «${categoria}»` : ' de todas las categorías';
@@ -199,6 +244,11 @@ export class MonitoreoStore implements OnDestroy {
   ventasHoy = computed(() => `Hoy: ${this.mon(this.api.ventas().hoy.total)} MXN`);
 
   setPeriodo(grupo: 'pedidos' | 'clientes' | 'almacen', p: PeriodoTab) {
+    if (!validarPeriodo(grupo, p)) {
+      this.v.toast('El periodo seleccionado no es valido.', 'error');
+      return;
+    }
+
     const actual = grupo === 'pedidos' ? this.periodoPedidos() : grupo === 'clientes' ? this.periodoClientes() : this.periodoAlm();
     if (actual === p) return;
     if (grupo === 'pedidos') this.periodoPedidos.set(p);
@@ -221,27 +271,74 @@ export class MonitoreoStore implements OnDestroy {
   // =====================================================
   // 5. AUDITORÍA
   // =====================================================
+  private autorizarAuditoria(): boolean {
+    if (!this.auth.tiene('AUDITORIAS_CONSULTAR')) {
+      this.v.toast('No tienes permiso para consultar auditorias.', 'error');
+      return false;
+    }
+
+    return true;
+  }
+
+  private validarFiltrosAuditoria(): boolean {
+    if (!this.autorizarAuditoria()) return false;
+
+    const error = validarBusquedaAuditoria(
+      this.audBuscar(),
+      this.audFecha,
+      this.audRol(),
+      this.audModulo(),
+      this.roles(),
+      this.modulos()
+    );
+
+    if (error) {
+      this.v.toast(error, 'error');
+      return false;
+    }
+
+    return true;
+  }
+
   audBuscar = signal('');
   audRol = signal('');
   audModulo = signal('');
   soloSensibles = signal(false);
   filtrarAuditoriaRol(rol: string) {
+    if (!this.autorizarAuditoria()) return;
+
+    if (!validarOpcion(rol, this.roles())) {
+      this.v.toast('El rol seleccionado no es valido.', 'error');
+      return;
+    }
+
     if (this.audRol() === rol) return;
     this.audRol.set(rol);
     this.v.toast(`Filtro de auditoría por rol aplicado: ${this.bitacoraFiltrada().length} registro(s).`, 'consultar');
   }
   filtrarAuditoriaModulo(modulo: string) {
+    if (!this.autorizarAuditoria()) return;
+
+    if (!validarOpcion(modulo, this.modulos())) {
+      this.v.toast('El modulo seleccionado no es valido.', 'error');
+      return;
+    }
+
     if (this.audModulo() === modulo) return;
     this.audModulo.set(modulo);
     this.v.toast(`Filtro de auditoría por módulo aplicado: ${this.bitacoraFiltrada().length} registro(s).`, 'consultar');
   }
   alternarSensibles() {
+    if (!this.autorizarAuditoria()) return;
+
     this.soloSensibles.update((actual) => !actual);
     this.v.toast(this.soloSensibles()
       ? `Filtro de acciones sensibles aplicado: ${this.bitacoraFiltrada().length} registro(s).`
       : `Filtro de acciones sensibles retirado: ${this.bitacoraFiltrada().length} registro(s).`, 'consultar');
   }
   consultarAuditoria() {
+    if (!this.validarFiltrosAuditoria()) return;
+
     const termino = this.audBuscar().trim();
 
     console.log('[MONITOREO - Consulta auditoria] JSON:', JSON.stringify({
@@ -278,6 +375,13 @@ export class MonitoreoStore implements OnDestroy {
   });
 
   abrirInspeccion(r: Bitacora) {
+    if (!this.autorizarAuditoria()) return;
+
+    if (!this.api.bitacora().some(b => b.id === r.id)) {
+      this.v.toast('El registro de auditoria no existe.', 'error');
+      return;
+    }
+
     if (!this.auth.tiene('AUDITORIAS_CONSULTAR')) {
       this.ir('v-inspeccion');
       return;
@@ -290,6 +394,16 @@ export class MonitoreoStore implements OnDestroy {
     this.v.toast(`Registro de auditoría #${r.id} consultado.`, 'consultar');
   }
   imprimir() {
+    if (!this.autorizarAuditoria()) return;
+
+    const registro = this.inspeccion();
+
+    if (!registro ||
+        !this.api.bitacora().some(b => b.id === registro.id)) {
+      this.v.toast('No hay un registro valido para imprimir.', 'error');
+      return;
+    }
+
     console.log('[MONITOREO - Reporte] JSON:', JSON.stringify({
       id: this.inspeccion()?.id ?? null,
       formato: 'pdf',
@@ -299,6 +413,8 @@ export class MonitoreoStore implements OnDestroy {
   }
 
   exportarBitacora() {
+    if (!this.validarFiltrosAuditoria()) return;
+
   const filas = [
     ['ID', 'Fecha', 'Hora', 'Usuario', 'Rol', 'Módulo', 'Acción', 'Registro', 'Anterior', 'Nuevo', 'IP', 'Dispositivo'],
     ...this.bitacoraFiltrada().map((b) => [b.id, b.fecha, b.hora, b.usuario, b.rol, b.modulo, b.accion, b.registro, b.anterior, b.nuevo, b.ip, b.dispositivo]),

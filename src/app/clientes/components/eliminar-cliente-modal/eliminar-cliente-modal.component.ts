@@ -1,5 +1,6 @@
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { finalize } from 'rxjs';
+import { validarIdentificador } from '../../../core/utils/validaciones';
 import { Cliente, nombreCliente, texto } from '../../models/cliente.model';
 import { ClientesService } from '../../services/clientes.service';
 
@@ -34,7 +35,13 @@ export class EliminarClienteModalComponent {
 
   confirmar(): void {
     const cliente = this.cliente();
-    if (!cliente) {
+    if (!cliente || this.eliminando()) {
+      return;
+    }
+
+    if (!validarIdentificador(cliente.cliente_id)) {
+      this.jsonGenerado.set('');
+      this.mensaje.set('El identificador del cliente no es valido.');
       return;
     }
 

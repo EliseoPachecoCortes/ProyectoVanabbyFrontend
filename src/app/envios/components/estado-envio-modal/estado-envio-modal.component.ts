@@ -2,6 +2,8 @@ import { Component, ElementRef, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Envio, EstadoEnvio, textoEnvio } from '../../models/envio.model';
 
+import { validarEstadoEnvio } from '../../validaciones';
+
 interface FormularioEstado {
   estado: FormControl<EstadoEnvio>;
   notas: FormControl<string>;
@@ -38,8 +40,16 @@ export class EstadoEnvioModalComponent {
   }
 
   guardar(): void {
-    if (this.formulario.invalid) {
+    this.jsonGenerado.set('');
+
+    const error = validarEstadoEnvio(
+      this.envio()?.envio_id,
+      this.formulario.getRawValue()
+    );
+
+    if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      this.mensaje.set(error || 'Revisa los datos del estado.');
       return;
     }
 

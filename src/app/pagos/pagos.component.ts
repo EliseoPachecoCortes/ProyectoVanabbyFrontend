@@ -3,6 +3,9 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { PagosModalsComponent, TipoModalPago } from './components/pagos-modals/pagos-modals.component';
 import { MetodoPago, Pago, TipoMetodoPago, VentaPago, monedaPago, normalizarPago } from './models/pago.model';
 
+import { validarImporte } from '../core/utils/validaciones';
+import { validarPago } from './validaciones';
+
 type VistaPago = 'control' | 'nuevo' | 'exito' | 'corte' | 'cerrada';
 
 interface FormularioPago {
@@ -78,6 +81,7 @@ export class PagosComponent {
 
   ir(vista: VistaPago): void {
     this.vista.set(vista);
+    this.mensajePago.set('');
     if (vista === 'nuevo') {
       this.mensajePago.set('');
       this.metodoTipo.set('');
@@ -107,12 +111,28 @@ export class PagosComponent {
   }
 
   cerrarCaja(): void {
+    this.jsonGenerado.set('');
+
+    if (!this.validarConteo()) return;
+
     this.jsonGenerado.set(JSON.stringify(this.datosCorte(), null, 2));
     console.info('[Pagos - Corte de caja] JSON generado:', this.jsonGenerado());
     this.ir('cerrada');
   }
 
+  private validarConteo(): boolean {
+    if (!validarImporte(this.conteoReal())) {
+      this.mensajePago.set('Introduce un conteo de efectivo valido.');
+      return false;
+    }
+
+    this.mensajePago.set('');
+    return true;
+  }
+
   abrirModal(nombre: TipoModalPago): void {
+    if (nombre === 'reporte' && !this.validarConteo()) return;
+
     const datos = nombre === 'reporte'
       ? this.datosCorte()
       : nombre === 'factura' || nombre === 'ticket'
@@ -139,12 +159,21 @@ export class PagosComponent {
   seleccionarMetodo(metodo: MetodoPago): void {
     this.formulario.controls.metodo_pago_id.setValue(String(metodo.metodo_pago_id));
     this.metodoTipo.set(metodo.tipo);
+
+    this.formulario.controls.efectivo_recibido.setValue('');
+    this.formulario.controls.referencia_transferencia.setValue('');
   }
 
   cambiarFactura(evento: Event): void {
     const requiere = (evento.target as HTMLInputElement).checked;
     this.requiereFactura.set(requiere);
     this.formulario.controls.requiere_factura.setValue(requiere);
+
+    if (!requiere) {
+      this.formulario.controls.rfc.setValue('');
+      this.formulario.controls.razon_social.setValue('');
+      this.formulario.controls.uso_cfdi.setValue('G03');
+    }
   }
 
   generarJson(): void {
@@ -153,11 +182,29 @@ export class PagosComponent {
   }
 
   registrarPago(): void {
+    this.jsonGenerado.set('');
+
+    const datos = this.formulario.getRawValue();
+    const venta = this.ventaSeleccionada();
+    const metodo = this.metodosPago().find(
+      m => String(m.metodo_pago_id) === datos.metodo_pago_id
+    );
+
+    const error = validarPago(datos, metodo?.tipo ?? '', venta?.saldo);
+
+    if (error || this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.mensajePago.set(error || 'Revisa los campos del pago.');
+      return;
+    }
+
+    if (!venta || !metodo || String(venta.venta_id) !== datos.venta_id) {
+      this.mensajePago.set('Selecciona una venta y un metodo de pago existentes.');
+      return;
+    }
+
     this.generarJson();
     console.info('[Pagos] JSON generado:', this.jsonGenerado());
-    if (this.formulario.invalid) {
-      this.formulario.markAllAsTouched();
-    }
     this.mensajePago.set('El registro de pagos todavía no está conectado al backend.');
   }
 

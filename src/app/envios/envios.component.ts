@@ -9,6 +9,8 @@ import {
   textoEnvio,
 } from './models/envio.model';
 
+import { validarEnvio } from './validaciones';
+
 type VistaEnvios = 'listado' | 'detalle' | 'formulario';
 
 interface FormularioEnvio {
@@ -42,6 +44,7 @@ export class EnviosComponent {
   readonly envioSeleccionado = signal<Envio | null>(null);
   readonly editando = signal(false);
   readonly jsonGenerado = signal('');
+  readonly mensaje = signal('');
   readonly busqueda = signal('');
 
   readonly fechaActual = new Date();
@@ -85,6 +88,7 @@ export class EnviosComponent {
   }
 
   registrar(): void {
+    this.mensaje.set('');
     this.jsonGenerado.set('');
     this.envioSeleccionado.set(null);
     this.editando.set(false);
@@ -109,6 +113,7 @@ export class EnviosComponent {
   }
 
   editar(envio: Envio): void {
+    this.mensaje.set('');
     this.jsonGenerado.set('');
     this.envioSeleccionado.set(envio);
     this.editando.set(true);
@@ -136,13 +141,22 @@ export class EnviosComponent {
   }
 
   guardarEnvio(): void {
-    this.generarJson();
-    console.info('[Envíos] JSON generado:', this.jsonGenerado());
+    this.jsonGenerado.set('');
 
-    if (this.formulario.invalid) {
+    const error = validarEnvio(
+      this.formulario.getRawValue(),
+      this.editando()
+    );
+
+    if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      this.mensaje.set(error || 'Revisa los campos del envio.');
       return;
     }
+
+    this.mensaje.set('');
+    this.generarJson();
+    console.info('[Envíos] JSON generado:', this.jsonGenerado());
 
     console.info('El registro y edición de envíos están pendientes de integración con el backend Java.');
   }

@@ -18,6 +18,7 @@ export class EstadoEnvioModalComponent {
 
   readonly envio = signal<Envio | null>(null);
   readonly mensaje = signal('');
+  readonly jsonGenerado = signal('');
   readonly formulario = new FormGroup<FormularioEstado>({
     estado: new FormControl<EstadoEnvio>('', { nonNullable: true, validators: [Validators.required] }),
     notas: new FormControl('', { nonNullable: true }),
@@ -25,6 +26,7 @@ export class EstadoEnvioModalComponent {
 
   abrir(envio: Envio): void {
     this.envio.set(envio);
+    this.jsonGenerado.set('');
     this.mensaje.set('');
     this.formulario.reset({ estado: '', notas: '' });
     const dialogo = this.dialogo().nativeElement;
@@ -40,6 +42,17 @@ export class EstadoEnvioModalComponent {
       this.formulario.markAllAsTouched();
       return;
     }
+
+    const envio = this.envio();
+    if (!envio) return;
+
+    const datos = {
+      envio_id: envio.envio_id,
+      ...this.formulario.getRawValue(),
+    };
+
+    this.jsonGenerado.set(JSON.stringify(datos, null, 2));
+    console.info('[Envios - Estado] JSON generado:', this.jsonGenerado());
 
     this.mensaje.set('La actualización de estado está pendiente de integración con Java.');
   }

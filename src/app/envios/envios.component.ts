@@ -85,6 +85,7 @@ export class EnviosComponent {
   }
 
   registrar(): void {
+    this.jsonGenerado.set('');
     this.envioSeleccionado.set(null);
     this.editando.set(false);
     this.formulario.reset({
@@ -102,10 +103,13 @@ export class EnviosComponent {
 
   verDetalle(envio: Envio): void {
     this.envioSeleccionado.set(envio);
+    this.jsonGenerado.set(JSON.stringify(envio, null, 2));
+    console.info('[Envios - Detalle] JSON generado:', this.jsonGenerado());
     this.vista.set('detalle');
   }
 
   editar(envio: Envio): void {
+    this.jsonGenerado.set('');
     this.envioSeleccionado.set(envio);
     this.editando.set(true);
     this.formulario.reset({

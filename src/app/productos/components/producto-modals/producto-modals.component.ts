@@ -70,6 +70,7 @@ export class ProductoModalsComponent implements OnDestroy {
   });
 
   abrirRegistro(): void {
+    this.jsonGenerado.set('');
     this.producto.set(null);
     this.modoEdicion.set(false);
     this.mensajeFormulario.set('');
@@ -90,10 +91,13 @@ export class ProductoModalsComponent implements OnDestroy {
 
   abrirDetalle(producto: Producto): void {
     this.producto.set(producto);
+    this.jsonGenerado.set(JSON.stringify(producto, null, 2));
+    console.info('[Productos - Detalle] JSON generado:', this.jsonGenerado());
     this.mostrar(this.detalleDialogo().nativeElement);
   }
 
   abrirEdicion(producto: Producto): void {
+    this.jsonGenerado.set('');
     this.producto.set(producto);
     this.modoEdicion.set(true);
     this.mensajeFormulario.set('');
@@ -114,6 +118,7 @@ export class ProductoModalsComponent implements OnDestroy {
   }
 
   abrirEliminacion(producto: Producto): void {
+    this.jsonGenerado.set('');
     this.producto.set(producto);
     this.mensajeEliminacion.set('');
     this.mostrar(this.eliminarDialogo().nativeElement);
@@ -240,6 +245,12 @@ export class ProductoModalsComponent implements OnDestroy {
   confirmarEliminacion(): void {
     const producto = this.producto();
     if (!producto) return;
+
+    this.jsonGenerado.set(JSON.stringify({
+      producto_id: producto.producto_id
+    }, null, 2));
+
+    console.info('[Productos - Eliminacion] JSON generado:', this.jsonGenerado());
 
     this.eliminando.set(true);
     this.mensajeEliminacion.set('');

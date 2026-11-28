@@ -103,6 +103,7 @@ export class MonitoreoStore implements OnDestroy {
   toggleMenu(folio: string) { this.menuAbierto.update((m) => (m === folio ? null : folio)); }
 
   abrirSeguimiento(folio: string) {
+    console.log('[MONITOREO - Seguimiento] JSON:', JSON.stringify({ folio }, null, 2));
     const t = this.api.tracking().find((x) => x.folio === folio);
     if (t) {
       this.tituloSeguimiento.set(`Seguimiento en Tiempo Real ${t.folio}`);
@@ -113,6 +114,12 @@ export class MonitoreoStore implements OnDestroy {
 
   accion(a: 'seguir' | 'contactar' | 'reasignar' | 'incidencia', t: Tracking) {
     this.menuAbierto.set(null);
+    if (a !== 'seguir') {
+      console.log('[MONITOREO - Accion] JSON:', JSON.stringify({
+        accion: a,
+        folio: t.folio,
+      }, null, 2));
+    }
     if (a === 'seguir') this.abrirSeguimiento(t.folio);
     if (a === 'contactar') this.v.toast(`Solicitud de contacto con ${t.cliente} realizada.`, 'crear');
     if (a === 'reasignar') this.v.toast(`Reasignación de repartidor para ${t.folio} solicitada correctamente.`, 'actualizar');
@@ -197,6 +204,12 @@ export class MonitoreoStore implements OnDestroy {
     if (grupo === 'pedidos') this.periodoPedidos.set(p);
     if (grupo === 'clientes') { this.periodoClientes.set(p); this.ventasSel.set(this.efectivo(p)); }
     if (grupo === 'almacen') this.periodoAlm.set(p);
+
+    console.log('[MONITOREO - Periodo] JSON:', JSON.stringify({
+      modulo: grupo,
+      periodo: p,
+      periodoEfectivo: this.efectivo(p),
+    }, null, 2));
     const periodo = p === 'hoy' ? 'hoy' : p === 'semana' ? 'los últimos 7 días' : p === 'mes' ? 'los últimos 30 días' : 'el periodo personalizado';
     const modulo = grupo === 'almacen' ? 'almacén' : grupo;
     this.v.toast(`Consulta de ${modulo} actualizada para ${periodo}.`, 'consultar');
@@ -230,6 +243,13 @@ export class MonitoreoStore implements OnDestroy {
   }
   consultarAuditoria() {
     const termino = this.audBuscar().trim();
+
+    console.log('[MONITOREO - Consulta auditoria] JSON:', JSON.stringify({
+      buscar: termino,
+      rol: this.audRol(),
+      modulo: this.audModulo(),
+      soloSensibles: this.soloSensibles(),
+    }, null, 2));
     const detalle = termino ? ` para «${termino}»` : '';
     this.v.toast(`Consulta de auditoría completada${detalle}: ${this.bitacoraFiltrada().length} registro(s).`, 'consultar');
   }
@@ -262,11 +282,18 @@ export class MonitoreoStore implements OnDestroy {
       this.ir('v-inspeccion');
       return;
     }
+    console.log('[MONITOREO - Inspeccion] JSON:', JSON.stringify({
+      id: r.id,
+    }, null, 2));
     this.inspeccion.set(r);
     this.ir('v-inspeccion');
     this.v.toast(`Registro de auditoría #${r.id} consultado.`, 'consultar');
   }
   imprimir() {
+    console.log('[MONITOREO - Reporte] JSON:', JSON.stringify({
+      id: this.inspeccion()?.id ?? null,
+      formato: 'pdf',
+    }, null, 2));
     this.v.toast('Reporte de auditoría listo para imprimir.', 'consultar');
     window.print();
   }

@@ -31,6 +31,12 @@ export class PedidosPage implements OnInit {
   abrirRegistro(p: Pedido | null = null) { this.formPedido.set({ editando: p }); }
 
   consultarPedido(p: Pedido) {
+    const datos = {
+      pedido: p,
+      cliente: this.svc.cliente(p.clienteId) ?? null,
+    };
+
+    console.log('[PEDIDOS - Comprobante] JSON:', JSON.stringify(datos, null, 2));
     this.verPedido.set(p);
     this.v.toast(`Comprobante del pedido ${p.folio} consultado.`, 'consultar');
   }

@@ -27,11 +27,11 @@
               <fieldset class="grupo-formulario">
                 <legend>Formato</legend>
                 <div class="opciones-formato">
-                  <label><input type="radio" name="formato-exportacion" value="pdf"
+                  <label><input type="radio" name="formato_exportacion" value="pdf"
                     formControlName="formato_exportacion"> PDF</label>
-                  <label><input type="radio" name="formato-exportacion" value="xlsx"
+                  <label><input type="radio" name="formato_exportacion" value="xlsx"
                     formControlName="formato_exportacion"> Excel (XLSX)</label>
-                  <label><input type="radio" name="formato-exportacion" value="csv"
+                  <label><input type="radio" name="formato_exportacion" value="csv"
                     formControlName="formato_exportacion"> CSV</label>
                 </div>
               </fieldset>
@@ -131,7 +131,7 @@
           </div>
           <footer class="pie-modal">
             <button type="button" class="boton-secundario" (click)="cerrar()">Cerrar</button>
-            <button type="button" class="boton-principal">Imprimir ticket Z</button>
+            <button type="button" class="boton-principal" (click)="generarReporte()">Imprimir ticket Z</button>
           </footer>
         </article>
       }
@@ -147,15 +147,15 @@
               <section class="configuracion-ticket" aria-labelledby="titulo-configuracion-ticket">
                 <h3 id="titulo-configuracion-ticket">Configuración</h3>
                 <div class="campo-formulario"><label for="impresora">Impresora</label>
-                  <select id="impresora"><option value="termica">Impresora térmica</option>
+                  <select #impresora id="impresora"><option value="termica">Impresora térmica</option>
                     <option value="estandar">Impresora estándar</option></select></div>
                 <div class="campo-formulario"><label for="copias">Copias</label>
-                  <input id="copias" type="number" min="1" value="1"></div>
+                  <input #copias id="copias" type="number" min="1" value="1"></div>
                 <div class="campo-formulario"><label for="papel">Papel</label>
                   <select id="papel" [value]="papel()" (change)="actualizarPapel($event)">
                     <option value="58">Térmico 58 mm</option><option value="80">Térmico 80 mm</option>
                   </select></div>
-                <label class="opcion-ajuste"><input type="checkbox" checked> Ajustar al ancho</label>
+                <label class="opcion-ajuste"><input #ajustarAncho type="checkbox" checked> Ajustar al ancho</label>
               </section>
 
               <section class="vista-previa-ticket" aria-labelledby="titulo-vista-ticket">
@@ -182,7 +182,7 @@
           </div>
           <footer class="pie-modal">
             <button type="button" class="boton-secundario" (click)="cerrar()">Cancelar</button>
-            <button type="button" class="boton-principal">Imprimir ahora</button>
+            <button type="button" class="boton-principal" (click)="generarTicket(impresora.value, copias.valueAsNumber, ajustarAncho.checked)">Imprimir ahora</button>
           </footer>
         </article>
       }

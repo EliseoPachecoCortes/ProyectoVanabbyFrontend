@@ -91,8 +91,35 @@ export class PagosComponent {
     }
   }
 
+  datosCorte(): object {
+    const conteo = this.conteoReal();
+    const esperado = this.efectivoEsperado();
+    const cantidad = conteo === '' ? null : Number(conteo);
+    const contado = cantidad !== null && Number.isFinite(cantidad)
+      ? cantidad : null;
+
+    return {
+      efectivo_contado: contado,
+      efectivo_esperado: esperado,
+      diferencia: contado !== null && esperado !== null
+        ? contado - esperado : null,
+    };
+  }
+
+  cerrarCaja(): void {
+    this.jsonGenerado.set(JSON.stringify(this.datosCorte(), null, 2));
+    console.info('[Pagos - Corte de caja] JSON generado:', this.jsonGenerado());
+    this.ir('cerrada');
+  }
+
   abrirModal(nombre: TipoModalPago): void {
-    this.modales().abrir(nombre);
+    const datos = nombre === 'reporte'
+      ? this.datosCorte()
+      : nombre === 'factura' || nombre === 'ticket'
+        ? { venta_id: this.formulario.controls.venta_id.value || null }
+        : {};
+
+    this.modales().abrir(nombre, datos);
   }
 
   actualizarBusqueda(evento: Event): void {

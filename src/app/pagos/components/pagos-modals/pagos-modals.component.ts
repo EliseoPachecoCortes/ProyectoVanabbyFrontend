@@ -25,6 +25,8 @@ interface FormularioExportacion {
 export class PagosModalsComponent {
   readonly modalActivo = signal<TipoModalPago | null>(null);
   readonly mensajeExportacion = signal('');
+  readonly jsonGenerado = signal('');
+  private datosModal: object = {};
   readonly papel = signal<'58' | '80'>('58');
 
   readonly formularioExportacion = new FormGroup<FormularioExportacion>({
@@ -40,9 +42,14 @@ export class PagosModalsComponent {
     metodo_pago: new FormControl(true, { nonNullable: true }),
   });
 
-  abrir(nombre: TipoModalPago): void {
+  abrir(nombre: TipoModalPago, datos: object = {}): void {
+    this.datosModal = datos;
+    this.jsonGenerado.set('');
     this.modalActivo.set(nombre);
+
     if (nombre === 'exportar') this.mensajeExportacion.set('');
+    if (nombre === 'factura') this.generarJson(datos, 'Factura');
+    if (nombre === 'reporte') this.generarReporte();
   }
 
   cerrar(): void {
@@ -54,7 +61,27 @@ export class PagosModalsComponent {
       this.formularioExportacion.markAllAsTouched();
       return;
     }
+    this.generarJson(this.formularioExportacion.getRawValue(), 'Exportacion');
     this.mensajeExportacion.set('La generación del reporte está pendiente de implementación.');
+  }
+
+  generarJson(datos: object, operacion: string): void {
+    this.jsonGenerado.set(JSON.stringify(datos, null, 2));
+    console.info('[Pagos - ' + operacion + '] JSON generado:', this.jsonGenerado());
+  }
+
+  generarReporte(): void {
+    this.generarJson(this.datosModal, 'Reporte Z');
+  }
+
+  generarTicket(impresora: string, copias: number, ajustarAncho: boolean): void {
+    this.generarJson({
+      ...this.datosModal,
+      impresora: impresora,
+      copias: Number.isFinite(copias) ? copias : null,
+      papel: Number(this.papel()),
+      ajustar_ancho: ajustarAncho,
+    }, 'Ticket');
   }
 
   actualizarPapel(evento: Event): void {

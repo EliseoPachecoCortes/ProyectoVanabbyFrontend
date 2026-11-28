@@ -57,6 +57,7 @@ export class ComprasPage implements OnInit {
   ngOnInit() { this.svc.cargar(); }
 
   verProveedores() {
+    console.log('[COMPRAS - Proveedores] JSON:', JSON.stringify(this.svc.proveedores(), null, 2));
     this.listaAbierta.set(true);
     this.v.toast(`Listado de proveedores consultado: ${this.svc.proveedores().length} proveedor(es).`, 'consultar');
   }

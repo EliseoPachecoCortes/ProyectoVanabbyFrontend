@@ -43,6 +43,7 @@ export class AlmacenPage implements OnInit, OnDestroy {
   mostrarVista(v: Vista) { this.vista.set(v); window.scrollTo(0, 0); }
 
   ver(i: Insumo) {
+    console.log('[ALMACEN - Detalle] JSON:', JSON.stringify(i, null, 2));
     this.seleccionado.set(i);
     this.mostrarVista('detalle');
     this.v.toast(`Detalle del insumo «${i.nombre}» consultado.`, 'consultar');

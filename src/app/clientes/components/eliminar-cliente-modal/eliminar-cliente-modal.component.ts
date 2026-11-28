@@ -15,10 +15,13 @@ export class EliminarClienteModalComponent {
   readonly cliente = signal<Cliente | null>(null);
   readonly mensaje = signal('');
   readonly eliminando = signal(false);
+  readonly jsonGenerado = signal('');
 
   abrir(cliente: Cliente): void {
     this.cliente.set(cliente);
     this.mensaje.set('');
+    this.jsonGenerado.set('');
+
     const elemento = this.dialogo().nativeElement;
     if (!elemento.open) {
       elemento.showModal();
@@ -34,6 +37,12 @@ export class EliminarClienteModalComponent {
     if (!cliente) {
       return;
     }
+
+    this.jsonGenerado.set(JSON.stringify({
+      cliente_id: cliente.cliente_id
+    }, null, 2));
+
+    console.info('[Clientes - Eliminación] JSON generado:', this.jsonGenerado());
 
     this.eliminando.set(true);
     this.mensaje.set('');

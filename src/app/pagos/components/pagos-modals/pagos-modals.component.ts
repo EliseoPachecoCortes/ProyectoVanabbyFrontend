@@ -1,9 +1,9 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, HostListener, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { validarExportacion, validarTicket } from '../../validaciones';
+import { validarExportacionCampos, validarTicketCampos } from '../../validaciones';
+import { mensajeDeErrores } from '../../../core/utils/validaciones';
 
 export type TipoModalPago = 'exportar' | 'factura' | 'ticket' | 'reporte';
 
@@ -65,9 +65,9 @@ export class PagosModalsComponent {
   exportar(): void {
     this.jsonGenerado.set('');
 
-    const error = validarExportacion(
+    const error = mensajeDeErrores(validarExportacionCampos(
       this.formularioExportacion.getRawValue()
-    );
+    ));
 
     if (error || this.formularioExportacion.invalid) {
       this.formularioExportacion.markAllAsTouched();
@@ -90,7 +90,7 @@ export class PagosModalsComponent {
   generarTicket(impresora: string, copias: number, ajustarAncho: boolean): void {
     this.jsonGenerado.set('');
 
-    const error = validarTicket(impresora, copias, this.papel());
+    const error = mensajeDeErrores(validarTicketCampos(impresora, copias, this.papel()));
 
     if (error) {
       this.mensajeTicket.set(error);

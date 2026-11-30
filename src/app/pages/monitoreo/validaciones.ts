@@ -1,4 +1,11 @@
-import { validarFecha } from '../../core/utils/validaciones';
+import {
+  Errores,
+  LIMITES,
+  excede,
+  primerError,
+  validarCampo,
+  validarFecha,
+} from '../../core/utils/validaciones';
 
 export function validarPeriodo(grupo: string, periodo: string): boolean {
   return ['pedidos', 'clientes', 'almacen'].includes(grupo)
@@ -6,7 +13,8 @@ export function validarPeriodo(grupo: string, periodo: string): boolean {
 }
 
 export function validarFolio(valor: string): boolean {
-  return /^#?[A-Za-z0-9_-]+$/.test(valor);
+  return /^#?[A-Za-z0-9_-]+$/.test(valor)
+    && !excede(valor, LIMITES.folio);
 }
 
 export function validarOpcion(
@@ -14,6 +22,32 @@ export function validarOpcion(
   opciones: string[]
 ): boolean {
   return valor === '' || opciones.includes(valor);
+}
+
+export function validarBusquedaAuditoriaCampos(
+  busqueda: string,
+  fecha: string,
+  rol: string,
+  modulo: string,
+  roles: string[],
+  modulos: string[]
+): Errores {
+  const e: Errores = {};
+
+  validarCampo(e, 'busqueda',
+    [!!busqueda && !/^[\p{L}\p{M}0-9 .,'’@_#:/+-]+$/u.test(busqueda), 'La búsqueda contiene caracteres no permitidos.'],
+    [excede(busqueda, LIMITES.busqueda), `La búsqueda no debe superar los ${LIMITES.busqueda} caracteres.`]);
+
+  validarCampo(e, 'fecha',
+    [!!fecha && !validarFecha(fecha), 'La fecha seleccionada no es válida.']);
+
+  validarCampo(e, 'rol',
+    [!validarOpcion(rol, roles), 'Selecciona un rol válido.']);
+
+  validarCampo(e, 'modulo',
+    [!validarOpcion(modulo, modulos), 'Selecciona un módulo válido.']);
+
+  return e;
 }
 
 export function validarBusquedaAuditoria(
@@ -24,23 +58,5 @@ export function validarBusquedaAuditoria(
   roles: string[],
   modulos: string[]
 ): string {
-
-  if (busqueda &&
-      !/^[\p{L}0-9 .,'@_#:/+-]+$/u.test(busqueda)) {
-    return 'La busqueda contiene caracteres no permitidos.';
-  }
-
-  if (fecha && !validarFecha(fecha)) {
-    return 'La fecha seleccionada no es valida.';
-  }
-
-  if (!validarOpcion(rol, roles)) {
-    return 'Selecciona un rol valido.';
-  }
-
-  if (!validarOpcion(modulo, modulos)) {
-    return 'Selecciona un modulo valido.';
-  }
-
-  return '';
+  return primerError(validarBusquedaAuditoriaCampos(busqueda, fecha, rol, modulo, roles, modulos));
 }

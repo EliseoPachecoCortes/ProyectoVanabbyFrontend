@@ -8,6 +8,11 @@ import {
 } from '../../core/models/pedidos.models';
 
 import {
+  Errores,
+  LIMITES,
+  excede,
+  primerError,
+  validarCampo,
   validarIdentificador,
   validarEntero,
   validarImporte,
@@ -15,19 +20,14 @@ import {
   validarTexto,
 } from '../../core/utils/validaciones';
 
-import {
-  estadosPedidoMock,
-  prioridadesMock,
-} from '../../core/mock/pedidos.mock';
+// Los catálogos los entrega PedidosService (mock hoy, backend después): se pasan como parámetro.
 
-// Compatibilidad provisional con los catalogos utilizados por PedidosService.
-
-export function prioridadDisponible(valor: string): boolean {
-  return prioridadesMock.some(p => p.nombrePrioridad === valor);
+export function prioridadDisponible(valor: string, catalogo: string[]): boolean {
+  return catalogo.includes(valor);
 }
 
-export function estadoDisponible(valor: string): boolean {
-  return estadosPedidoMock.some(e => e.nombreEstado === valor);
+export function estadoDisponible(valor: string, catalogo: string[]): boolean {
+  return catalogo.includes(valor);
 }
 
 export function validarProductoPedido(
@@ -36,15 +36,15 @@ export function validarProductoPedido(
 ): string {
 
   if (!producto || !validarIdentificador(producto.id)) {
-    return 'Selecciona un producto valido.';
+    return 'Selecciona un producto válido.';
   }
 
-  if (!validarEntero(cantidad, 1)) {
-    return 'La cantidad debe ser un entero mayor que cero.';
+  if (!validarEntero(cantidad, LIMITES.cantidadMin, LIMITES.cantidadPedido)) {
+    return `La cantidad debe ser un entero de ${LIMITES.cantidadMin} a ${LIMITES.cantidadPedido}.`;
   }
 
   if (!validarImporte(producto.precio)) {
-    return 'El precio del producto no es valido.';
+    return 'El precio del producto no es válido.';
   }
 
   return '';
@@ -63,35 +63,37 @@ export function validarPedido(
   const cliente = clientes.find(c => c.id === datos.clienteId);
 
   if (!validarIdentificador(datos.clienteId) || !cliente) {
-    errores['cliente'] = 'Selecciona un cliente valido.';
+    errores['cliente'] = 'Selecciona un cliente válido.';
   }
 
   if (!['A domicilio', 'Recoger en tienda'].includes(datos.modalidad)) {
-    errores['modalidad'] = 'Selecciona una modalidad valida.';
+    errores['modalidad'] = 'Selecciona una modalidad válida.';
   }
 
   if (datos.modalidad === 'A domicilio' && cliente &&
       !validarIdentificador(cliente.direccionId)) {
-    errores['modalidad'] = 'El cliente no tiene una direccion de entrega valida.';
+    errores['modalidad'] = 'El cliente no tiene una dirección de entrega válida.';
   }
 
   if (!validarFecha(datos.fecha)) {
-    errores['fecha'] = 'Introduce una fecha valida.';
+    errores['fecha'] = 'Introduce una fecha válida.';
   } else if (fechaMinima && datos.fecha < fechaMinima) {
     errores['fecha'] = 'La fecha de entrega no puede estar en el pasado.';
   }
 
   if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(datos.hora)) {
-    errores['hora'] = 'Introduce una hora valida.';
+    errores['hora'] = 'Introduce una hora válida.';
   }
 
-  if (!prioridades.includes(datos.prioridad) ||
-      !prioridadDisponible(datos.prioridad)) {
-    errores['prioridad'] = 'Selecciona una prioridad valida.';
+  // La prioridad se valida contra el catálogo recibido (prioridades), no contra el mock.
+  if (!prioridades.includes(datos.prioridad)) {
+    errores['prioridad'] = 'Selecciona una prioridad válida.';
   }
 
   if (!datos.items.length) {
     errores['items'] = 'Agrega al menos un producto.';
+  } else if (datos.items.length > LIMITES.lineasMax) {
+    errores['items'] = `El pedido no puede tener más de ${LIMITES.lineasMax} productos.`;
   }
 
   const ids = new Set<number>();
@@ -106,7 +108,7 @@ export function validarPedido(
     }
 
     if (ids.has(item.productoId) || !validarImporte(item.precio)) {
-      errores['items'] = 'Hay productos duplicados o precios invalidos.';
+      errores['items'] = 'Hay productos duplicados o precios inválidos.';
       break;
     }
 
@@ -116,22 +118,28 @@ export function validarPedido(
   return errores;
 }
 
+export function validarCancelacionCampos(
+  pedido: Pedido,
+  datos: CancelacionForm
+): Errores {
+  const e: Errores = {};
+
+  validarCampo(e, 'pedido',
+    [!validarIdentificador(pedido.id) || pedido.estado === 'Cancelado', 'El pedido no se puede cancelar.']);
+
+  validarCampo(e, 'motivo',
+    [!MOTIVOS_CANCELACION.some(m => m === datos.motivo), 'El motivo es obligatorio: selecciona un motivo de cancelación válido.']);
+
+  validarCampo(e, 'comentario',
+    [!!datos.comentario && !validarTexto(datos.comentario), 'El comentario contiene caracteres no permitidos.'],
+    [excede(datos.comentario ?? '', LIMITES.comentario), `El comentario no debe superar los ${LIMITES.comentario} caracteres.`]);
+
+  return e;
+}
+
 export function validarCancelacion(
   pedido: Pedido,
   datos: CancelacionForm
 ): string {
-
-  if (!validarIdentificador(pedido.id) || pedido.estado === 'Cancelado') {
-    return 'El pedido no se puede cancelar.';
-  }
-
-  if (!MOTIVOS_CANCELACION.some(m => m === datos.motivo)) {
-    return 'Selecciona un motivo de cancelacion valido.';
-  }
-
-  if (datos.comentario && !validarTexto(datos.comentario)) {
-    return 'El comentario contiene caracteres no permitidos.';
-  }
-
-  return '';
+  return primerError(validarCancelacionCampos(pedido, datos));
 }

@@ -1,7 +1,7 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
+import { RUTAS_API } from '../../core/api/api.config';
 import { ApiService } from '../../core/api/api.service';
 import { ingredientesMock, unidadesMock } from '../../core/mock/almacen.mock';
 import { CATEGORIAS_INSUMO, IngredienteApi, Insumo, InsumoForm, UnidadMedida, UnidadMedidaApi } from '../../core/models/almacen.models';
@@ -45,7 +45,7 @@ export class AlmacenService {
   /** GET /api/produccion/ingredientes (+ GET /api/catalogos/unidades-medida la primera vez). */
   cargar(): void {
     this.cargando.set(true);
-    this.api.get<IngredienteApi[]>('/api/produccion/ingredientes', () => ingredientesMock.map((r) => ({ ...r })))
+    this.api.get<IngredienteApi[]>(RUTAS_API.almacen.ingredientes, () => ingredientesMock.map((r) => ({ ...r })))
       .subscribe({
         next: (l) => {
           const uMap = new Map(this.unidades().map((u) => [u.id, u.simbolo]));
@@ -55,7 +55,7 @@ export class AlmacenService {
         error: () => this.cargando.set(false),
       });
     if (!this.unidades().length) {
-      this.api.get<UnidadMedidaApi[]>('/api/catalogos/unidades-medida', () => unidadesMock)
+      this.api.get<UnidadMedidaApi[]>(RUTAS_API.almacen.unidades, () => unidadesMock)
         .subscribe((l) => this.unidades.set(l.map((u) => ({ id: u.unidadMedidaId, simbolo: u.simbolo, descripcion: u.descripcion ?? '' }))));
     }
   }
@@ -64,7 +64,7 @@ export class AlmacenService {
   crear(f: InsumoForm): Observable<Insumo> {
     const cuerpo = this.aCuerpo(f);
     void registrarJsonCifrado('[ALMACEN] JSON:', cuerpo);
-    return this.api.post<IngredienteApi>('/api/produccion/ingredientes', cuerpo, () => this.aFilaMock(Date.now(), f)).pipe(
+    return this.api.post<IngredienteApi>(RUTAS_API.almacen.ingredientes, cuerpo, () => this.aFilaMock(Date.now(), f)).pipe(
       map((r) => aInsumo(r, this.unidades().find((u) => u.id === r.unidadMedidaId)?.simbolo ?? '')),
       tap((i) => this.insumos.update((l) => [...l, i])),
     );
@@ -74,7 +74,7 @@ export class AlmacenService {
   actualizar(id: number, f: InsumoForm): Observable<Insumo> {
     const cuerpo = this.aCuerpo(f);
     void registrarJsonCifrado('[ALMACEN] JSON:', { id, ...cuerpo });
-    return this.api.put<IngredienteApi>(`/api/produccion/ingredientes/${id}`, cuerpo, () => this.aFilaMock(id, f)).pipe(
+    return this.api.put<IngredienteApi>(RUTAS_API.almacen.ingrediente(id), cuerpo, () => this.aFilaMock(id, f)).pipe(
       map((r) => aInsumo(r, this.unidades().find((u) => u.id === r.unidadMedidaId)?.simbolo ?? '')),
       tap((n) => this.insumos.update((l) => l.map((x) => (x.id === id ? n : x)))),
     );
@@ -83,7 +83,7 @@ export class AlmacenService {
   /** DELETE /api/produccion/ingredientes/:id — ídem: el backend aún no lo tiene implementado. */
   eliminar(id: number): Observable<unknown> {
     void registrarJsonCifrado('[ALMACEN] JSON:', { id });
-    return this.api.delete(`/api/produccion/ingredientes/${id}`, () => null).pipe(
+    return this.api.delete(RUTAS_API.almacen.ingrediente(id), () => null).pipe(
       tap(() => this.insumos.update((l) => l.filter((x) => x.id !== id))),
     );
   }

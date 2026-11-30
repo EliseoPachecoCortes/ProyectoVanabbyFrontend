@@ -1,61 +1,49 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, map } from 'rxjs';
+import { OPCIONES_HTTP, OPCIONES_HTTP_ESCRITURA, RUTAS_API, urlApi } from '../../core/api/api.config';
+import {
+  RespuestaOperacion,
+  convertirError,
+  extraerLista,
+  limpiarFormData,
+  normalizarOperacion,
+} from '../../core/api/respuesta';
 import { Cliente, Identificador } from '../models/cliente.model';
 
+/**
+ * Clientes. Las rutas salen de RUTAS_API.clientes (core/api/api.config.ts).
+ * Alta y edición se envían como FormData (multipart), igual que antes de esta revisión.
+ */
 @Injectable({ providedIn: 'root' })
 export class ClientesService {
   private readonly http = inject(HttpClient);
-  private readonly apiClientes = '/api/clientes';
+  private readonly rutas = RUTAS_API.clientes;
 
   listar(): Observable<Cliente[]> {
-    return this.http.get<unknown>(this.apiClientes, { withCredentials: true }).pipe(
-      map((datos) => {
-        if (!Array.isArray(datos)) {
-          throw new Error('El servidor devolvió datos de clientes inválidos.');
-        }
-
-        return datos as Cliente[];
-      }),
-      catchError((error: unknown) => this.convertirError(error)),
+    return this.http.get<unknown>(urlApi(this.rutas.base), OPCIONES_HTTP).pipe(
+      map((datos) => extraerLista<Cliente>(datos, 'El servidor devolvió datos de clientes inválidos.')),
+      catchError((error: unknown) => convertirError(error)),
     );
   }
 
-  guardar(datos: FormData, clienteId?: Identificador): Observable<unknown> {
-    const opciones = { withCredentials: true };
+  guardar(datos: FormData, clienteId?: Identificador): Observable<RespuestaOperacion> {
+    const cuerpo = limpiarFormData(datos);
 
-    if (clienteId !== undefined) {
-      const ruta = `${this.apiClientes}/${encodeURIComponent(String(clienteId))}`;
-      return this.http.put(ruta, datos, opciones).pipe(
-        catchError((error: unknown) => this.convertirError(error)),
-      );
-    }
+    const peticion = clienteId !== undefined
+      ? this.http.put<unknown>(urlApi(this.rutas.porId(clienteId)), cuerpo, OPCIONES_HTTP_ESCRITURA)
+      : this.http.post<unknown>(urlApi(this.rutas.base), cuerpo, OPCIONES_HTTP_ESCRITURA);
 
-    return this.http.post(this.apiClientes, datos, opciones).pipe(
-      catchError((error: unknown) => this.convertirError(error)),
+    return peticion.pipe(
+      map((respuesta) => normalizarOperacion(respuesta)),
+      catchError((error: unknown) => convertirError(error)),
     );
   }
 
-  eliminar(clienteId: Identificador): Observable<unknown> {
-    const ruta = `${this.apiClientes}/${encodeURIComponent(String(clienteId))}`;
-    return this.http.delete(ruta, { withCredentials: true }).pipe(
-      catchError((error: unknown) => this.convertirError(error)),
+  eliminar(clienteId: Identificador): Observable<RespuestaOperacion> {
+    return this.http.delete<unknown>(urlApi(this.rutas.porId(clienteId)), OPCIONES_HTTP_ESCRITURA).pipe(
+      map((respuesta) => normalizarOperacion(respuesta)),
+      catchError((error: unknown) => convertirError(error)),
     );
-  }
-
-  private convertirError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const mensajeBackend = error.error && typeof error.error === 'object'
-        ? (error.error as { mensaje?: unknown }).mensaje
-        : null;
-
-      const mensaje = typeof mensajeBackend === 'string'
-        ? mensajeBackend
-        : `El servidor respondió con el código ${error.status}.`;
-
-      return throwError(() => new Error(mensaje));
-    }
-
-    return throwError(() => error instanceof Error ? error : new Error('Ocurrió un error inesperado.'));
   }
 }

@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Component, OnInit, ViewEncapsulation, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
@@ -8,8 +7,8 @@ import { VbConfirmComponent } from '../../shared/ui/vb-confirm.component';
 import { VbShellComponent } from '../../shared/ui/vb-shell.component';
 import { AlmacenService } from '../almacen/almacen.service';
 import { ComprasService } from './compras.service';
-import { validarOrden } from './validaciones';
-import { validarIdentificador, validarDecimal } from '../../core/utils/validaciones';
+import { validarOrdenCampos } from './validaciones';
+import { mensajeDeErrores, validarIdentificador, validarDecimal } from '../../core/utils/validaciones';
 import { HistorialComprasComponent } from './components/historial-compras.component';
 import { InsumosPanelComponent } from './components/insumos-panel.component';
 import { LineaVista, OrdenCompraComponent } from './components/orden-compra.component';
@@ -99,11 +98,11 @@ export class ComprasPage implements OnInit {
   registrarCompra() {
   if (this.guardando()) return;
 
-  const error = validarOrden(
+  const error = mensajeDeErrores(validarOrdenCampos(
     this.proveedorSel(),
     this.fechaEsperada(),
     this.orden()
-  );
+  ));
 
   if (error) {
     this.v.toast(error, 'error');
@@ -120,7 +119,7 @@ export class ComprasPage implements OnInit {
   if (this.orden().some(l => !this.almacen.insumos().some(
     i => i.id === l.ingredienteId && validarDecimal(i.costo)
   ))) {
-    this.v.toast('Hay insumos inexistentes o con costos invalidos.', 'error');
+    this.v.toast('Hay insumos inexistentes o con costos inválidos.', 'error');
     return;
   }
 
@@ -166,7 +165,7 @@ export class ComprasPage implements OnInit {
 
   confirmarEliminar(p: Proveedor) {
     if (!validarIdentificador(p.id)) {
-      this.v.toast('El identificador del proveedor no es valido.', 'error');
+      this.v.toast('El identificador del proveedor no es válido.', 'error');
       return;
     }
 

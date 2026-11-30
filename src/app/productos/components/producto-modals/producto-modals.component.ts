@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import {
   Component,
@@ -12,8 +11,8 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { validarProducto } from '../../validaciones';
-import { validarIdentificador } from '../../../core/utils/validaciones';
+import { validarProductoCampos } from '../../validaciones';
+import { mensajeDeErrores, validarIdentificador } from '../../../core/utils/validaciones';
 import {
   Categoria,
   Producto,
@@ -203,7 +202,7 @@ export class ProductoModalsComponent implements OnDestroy {
 
     this.jsonGenerado.set('');
 
-    const error = validarProducto(this.formulario.getRawValue());
+    const error = mensajeDeErrores(validarProductoCampos(this.formulario.getRawValue()));
 
     if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -216,7 +215,7 @@ export class ProductoModalsComponent implements OnDestroy {
     if (categoria && !this.categorias().some(
       c => String(c.categoria_id) === String(categoria)
     )) {
-      this.mensajeFormulario.set('La categoria seleccionada no existe.');
+      this.mensajeFormulario.set('La categoría seleccionada no existe.');
       return;
     }
 
@@ -224,14 +223,14 @@ export class ProductoModalsComponent implements OnDestroy {
 
     if (this.modoEdicion()) {
       if (!actual || !validarIdentificador(actual.producto_id)) {
-        this.mensajeFormulario.set('El identificador del producto no es valido.');
+        this.mensajeFormulario.set('El identificador del producto no es válido.');
         return;
       }
 
       const inventarioId = datoInventario(actual, 'inv_producto_id');
 
       if (inventarioId != null && !validarIdentificador(inventarioId)) {
-        this.mensajeFormulario.set('El identificador del inventario no es valido.');
+        this.mensajeFormulario.set('El identificador del inventario no es válido.');
         return;
       }
     }
@@ -283,7 +282,7 @@ export class ProductoModalsComponent implements OnDestroy {
 
     if (!validarIdentificador(producto.producto_id)) {
       this.jsonGenerado.set('');
-      this.mensajeEliminacion.set('El identificador del producto no es valido.');
+      this.mensajeEliminacion.set('El identificador del producto no es válido.');
       return;
     }
 

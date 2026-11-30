@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../core/utils/cifrado';
 import { Component, computed, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,7 +10,8 @@ import {
   textoEnvio,
 } from './models/envio.model';
 
-import { validarEnvio } from './validaciones';
+import { validarEnvioCampos } from './validaciones';
+import { mensajeDeErrores } from '../core/utils/validaciones';
 
 type VistaEnvios = 'listado' | 'detalle' | 'formulario';
 
@@ -145,14 +145,14 @@ export class EnviosComponent {
   guardarEnvio(): void {
     this.jsonGenerado.set('');
 
-    const error = validarEnvio(
+    const error = mensajeDeErrores(validarEnvioCampos(
       this.formulario.getRawValue(),
       this.editando()
-    );
+    ));
 
     if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
-      this.mensaje.set(error || 'Revisa los campos del envio.');
+      this.mensaje.set(error || 'Revisa los campos del envío.');
       return;
     }
 

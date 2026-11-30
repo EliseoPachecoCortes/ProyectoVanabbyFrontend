@@ -47,3 +47,36 @@ export function fechaFormulario(valor: unknown): string {
   if (!valor) return '';
   return String(valor).replace(' ', 'T').slice(0, 16);
 }
+
+/** Valores tal como los captura el formulario de envíos (todo texto). */
+export interface EnvioFormulario {
+  envio_id: string;
+  pedido_id: string;
+  direccion_id: string;
+  empleado_id: string;
+  costo_envio: string | number;
+  fecha_salida: string;
+  fecha_entrega_real: string;
+  notas: string;
+}
+
+/** Cuerpo JSON limpio y tipado que se envía al backend (campos vacíos como null). */
+export interface EnvioPayload {
+  pedido_id: number;
+  direccion_id: number;
+  empleado_id: number | null;
+  costo_envio: number | null;
+  fecha_salida: string | null;
+  fecha_entrega_real: string | null;
+  notas: string | null;
+}
+
+export interface EstadoEnvioFormulario {
+  estado: string;
+  notas: string;
+}
+
+export interface EstadoEnvioPayload {
+  estado: EstadoEnvio;
+  notas: string | null;
+}

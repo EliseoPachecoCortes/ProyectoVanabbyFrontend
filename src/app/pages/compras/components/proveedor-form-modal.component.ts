@@ -1,11 +1,11 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
-import { Component, OnInit, input, output, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Proveedor, ProveedorForm } from '../../../core/models/compras.models';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
 
-import { validarProveedor } from '../validaciones';
+import { validarProveedorCampos } from '../validaciones';
+import { ComprasService } from '../compras.service';
 import { validarIdentificador } from '../../../core/utils/validaciones';
 
 const VACIO = (): ProveedorForm => ({
@@ -19,6 +19,8 @@ const VACIO = (): ProveedorForm => ({
   templateUrl: './proveedor-form-modal.component.html',
 })
 export class ProveedorFormModalComponent implements OnInit {
+  private readonly compras = inject(ComprasService);
+
   proveedor = input<Proveedor | null>(null);
   guardado = output<ProveedorForm>();
   cerrar = output<void>();
@@ -32,18 +34,39 @@ export class ProveedorFormModalComponent implements OnInit {
     this.f = { ...resto };
   }
 
-  guardar() {
-    const error = validarProveedor(this.f);
+  /** Nombre, teléfono y correo tienen su <span> de error; el resto se agrupa en el mensaje general. */
+  private repartirErrores(todos: Record<string, string>): Record<string, string> {
+    const conCampo = ['nombre', 'telefono', 'correo'];
+    const resultado: Record<string, string> = {};
+    const generales: string[] = [];
 
-    if (error) {
-      this.errores.set({ general: error });
+    for (const [campo, mensaje] of Object.entries(todos)) {
+      if (conCampo.includes(campo)) {
+        resultado[campo] = mensaje;
+      } else {
+        generales.push(mensaje);
+      }
+    }
+
+    if (generales.length) {
+      resultado['general'] = generales.join(' ');
+    }
+
+    return resultado;
+  }
+
+  guardar() {
+    const todos = validarProveedorCampos(this.f, this.compras.proveedores(), this.proveedor()?.id);
+
+    if (Object.keys(todos).length) {
+      this.errores.set(this.repartirErrores(todos));
       return;
     }
 
     const actual = this.proveedor();
 
     if (actual && !validarIdentificador(actual.id)) {
-      this.errores.set({ general: 'El identificador del proveedor no es valido.' });
+      this.errores.set({ general: 'El identificador del proveedor no es válido.' });
       return;
     }
 

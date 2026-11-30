@@ -2,8 +2,9 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { RUTAS_API } from '../api/api.config';
 import { ApiService } from '../api/api.service';
-import { LoginRespuesta, PERMISOS, Usuario } from '../models/auth.models';
+import { CredencialesLogin, LoginRespuesta, PERMISOS, Usuario } from '../models/auth.models';
 
 const CLAVE = 'vanabby:sesion';
 /** Identidad neutral mientras `usarMock` esté activo y no exista autenticación definitiva. */
@@ -25,9 +26,14 @@ export class AuthService {
   tiene(permiso: string): boolean { return !!this.usuario()?.permisos.includes(permiso); }
   tieneAlguno(permisos: string[]): boolean { return permisos.some((p) => this.tiene(p)); }
 
-  /** La clave se envía por HTTPS y se compara contra empleado.clave_hash en el servidor. */
-  iniciarSesion(nombreUsuario: string, clave: string): Observable<LoginRespuesta> {
-    return this.api.post<LoginRespuesta>('/auth/login', { nombre_usuario: nombreUsuario, clave }, () => ({ token: 'demo', usuario: DEMO })).pipe(
+  /**
+   * La clave se envía por HTTPS y se compara contra empleado.clave_hash en el servidor.
+   * Ruta en RUTAS_API.auth.login; con `usarMock` devuelve la sesión provisional sin llamar al backend.
+   * Todavía no la usa LoginPage (ver el comentario en login.page.ts); al recibir el contrato solo hay que
+   * ajustar CredencialesLogin / LoginRespuesta y la ruta.
+   */
+  iniciarSesion(credenciales: CredencialesLogin): Observable<LoginRespuesta> {
+    return this.api.post<LoginRespuesta>(RUTAS_API.auth.login, credenciales, () => ({ token: 'demo', usuario: DEMO })).pipe(
       tap((r) => { this.sesion.set(r); try { sessionStorage.setItem(CLAVE, JSON.stringify(r)); } catch { /* sin almacenamiento */ } }),
     );
   }

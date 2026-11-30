@@ -1,12 +1,11 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../core/utils/cifrado';
 import { Component, computed, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PagosModalsComponent, TipoModalPago } from './components/pagos-modals/pagos-modals.component';
 import { MetodoPago, Pago, TipoMetodoPago, VentaPago, monedaPago, normalizarPago } from './models/pago.model';
 
-import { validarImporte } from '../core/utils/validaciones';
-import { validarPago } from './validaciones';
+import { mensajeDeErrores, validarImporte } from '../core/utils/validaciones';
+import { validarPagoCampos } from './validaciones';
 
 type VistaPago = 'control' | 'nuevo' | 'exito' | 'corte' | 'cerrada';
 
@@ -124,7 +123,7 @@ export class PagosComponent {
 
   private validarConteo(): boolean {
     if (!validarImporte(this.conteoReal())) {
-      this.mensajePago.set('Introduce un conteo de efectivo valido.');
+      this.mensajePago.set('Introduce un conteo de efectivo válido.');
       return false;
     }
 
@@ -192,7 +191,7 @@ export class PagosComponent {
       m => String(m.metodo_pago_id) === datos.metodo_pago_id
     );
 
-    const error = validarPago(datos, metodo?.tipo ?? '', venta?.saldo);
+    const error = mensajeDeErrores(validarPagoCampos(datos, metodo?.tipo ?? '', venta?.saldo));
 
     if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -201,7 +200,7 @@ export class PagosComponent {
     }
 
     if (!venta || !metodo || String(venta.venta_id) !== datos.venta_id) {
-      this.mensajePago.set('Selecciona una venta y un metodo de pago existentes.');
+      this.mensajePago.set('Selecciona una venta y un método de pago existentes.');
       return;
     }
 

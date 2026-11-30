@@ -1,9 +1,9 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
-import { Component, OnInit, computed, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { validarInsumo } from '../validaciones';
-import { validarIdentificador } from '../../../core/utils/validaciones';
+import { validarInsumoCampos } from '../validaciones';
+import { AlmacenService } from '../almacen.service';
+import { mensajeDeErrores, validarIdentificador } from '../../../core/utils/validaciones';
 import { Insumo, InsumoForm, UnidadMedida } from '../../../core/models/almacen.models';
 
 /** Formulario compartido de alta/edición. Se crea al abrirse, así que su estado siempre parte limpio. */
@@ -13,6 +13,8 @@ import { Insumo, InsumoForm, UnidadMedida } from '../../../core/models/almacen.m
   templateUrl: './insumo-form.component.html',
 })
 export class InsumoFormComponent implements OnInit {
+  private readonly almacen = inject(AlmacenService);
+
   insumo = input<Insumo | null>(null);
   unidades = input.required<UnidadMedida[]>();
   categorias = input.required<string[]>();
@@ -33,11 +35,13 @@ export class InsumoFormComponent implements OnInit {
   guardar() {
     if (this.guardando()) return;
 
-    const error = validarInsumo(
+    const error = mensajeDeErrores(validarInsumoCampos(
       this.f,
       this.categorias(),
-      this.unidades()
-    );
+      this.unidades(),
+      this.almacen.insumos(),
+      this.insumo()?.id
+    ));
 
     if (error) {
       this.error.set(error);
@@ -47,7 +51,7 @@ export class InsumoFormComponent implements OnInit {
     const insumo = this.insumo();
 
     if (insumo && !validarIdentificador(insumo.id)) {
-      this.error.set('El identificador del insumo no es valido.');
+      this.error.set('El identificador del insumo no es válido.');
       return;
     }
 

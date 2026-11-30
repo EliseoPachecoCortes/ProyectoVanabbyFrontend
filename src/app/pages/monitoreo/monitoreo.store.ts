@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -6,11 +5,12 @@ import { Bitacora, Periodo, PeriodoTab, Tracking, VistaId } from '../../core/mod
 import { AuthService } from '../../core/auth/auth.service';
 import { VanabbyService } from '../../core/vanabby.service';
 import { MonitoreoService } from './monitoreo.service';
+import { mensajeDeErrores } from '../../core/utils/validaciones';
 
 import {
   validarPeriodo,
   validarFolio,
-  validarBusquedaAuditoria,
+  validarBusquedaAuditoriaCampos,
   validarOpcion,
 } from './validaciones';
 
@@ -110,7 +110,7 @@ export class MonitoreoStore implements OnDestroy {
 
   filtrarTracking(estado: string) {
     if (!validarOpcion(estado, Object.keys(this.claseEstado))) {
-      this.v.toast('El estado seleccionado no es valido.', 'error');
+      this.v.toast('El estado seleccionado no es válido.', 'error');
       return;
     }
 
@@ -146,7 +146,7 @@ export class MonitoreoStore implements OnDestroy {
     if (!['seguir', 'contactar', 'reasignar', 'incidencia'].includes(a) ||
         !validarFolio(t.folio) ||
         !this.api.tracking().some(x => x.folio === t.folio)) {
-      this.v.toast('La accion o el pedido no son validos.', 'error');
+      this.v.toast('La acción o el pedido no son válidos.', 'error');
       return;
     }
 
@@ -175,7 +175,7 @@ export class MonitoreoStore implements OnDestroy {
   filtroCat = signal('');
   modoRankingCambio(modo: 'mas' | 'menos') {
     if (!['mas', 'menos'].includes(modo)) {
-      this.v.toast('El tipo de ranking no es valido.', 'error');
+      this.v.toast('El tipo de ranking no es válido.', 'error');
       return;
     }
 
@@ -185,7 +185,7 @@ export class MonitoreoStore implements OnDestroy {
   }
   filtrarCategoria(categoria: string) {
     if (!validarOpcion(categoria, ['Pasteles', 'Individual', 'Tartas'])) {
-      this.v.toast('La categoria seleccionada no es valida.', 'error');
+      this.v.toast('La categoría seleccionada no es válida.', 'error');
       return;
     }
 
@@ -247,7 +247,7 @@ export class MonitoreoStore implements OnDestroy {
 
   setPeriodo(grupo: 'pedidos' | 'clientes' | 'almacen', p: PeriodoTab) {
     if (!validarPeriodo(grupo, p)) {
-      this.v.toast('El periodo seleccionado no es valido.', 'error');
+      this.v.toast('El periodo seleccionado no es válido.', 'error');
       return;
     }
 
@@ -285,14 +285,14 @@ export class MonitoreoStore implements OnDestroy {
   private validarFiltrosAuditoria(): boolean {
     if (!this.autorizarAuditoria()) return false;
 
-    const error = validarBusquedaAuditoria(
+    const error = mensajeDeErrores(validarBusquedaAuditoriaCampos(
       this.audBuscar(),
       this.audFecha,
       this.audRol(),
       this.audModulo(),
       this.roles(),
       this.modulos()
-    );
+    ));
 
     if (error) {
       this.v.toast(error, 'error');
@@ -310,7 +310,7 @@ export class MonitoreoStore implements OnDestroy {
     if (!this.autorizarAuditoria()) return;
 
     if (!validarOpcion(rol, this.roles())) {
-      this.v.toast('El rol seleccionado no es valido.', 'error');
+      this.v.toast('El rol seleccionado no es válido.', 'error');
       return;
     }
 
@@ -322,7 +322,7 @@ export class MonitoreoStore implements OnDestroy {
     if (!this.autorizarAuditoria()) return;
 
     if (!validarOpcion(modulo, this.modulos())) {
-      this.v.toast('El modulo seleccionado no es valido.', 'error');
+      this.v.toast('El modulo seleccionado no es válido.', 'error');
       return;
     }
 
@@ -402,7 +402,7 @@ export class MonitoreoStore implements OnDestroy {
 
     if (!registro ||
         !this.api.bitacora().some(b => b.id === registro.id)) {
-      this.v.toast('No hay un registro valido para imprimir.', 'error');
+      this.v.toast('No hay un registro válido para imprimir.', 'error');
       return;
     }
 

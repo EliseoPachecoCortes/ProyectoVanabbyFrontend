@@ -1,7 +1,7 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
+import { RUTAS_API } from '../../core/api/api.config';
 import { ApiService } from '../../core/api/api.service';
 import {
   bitacoraMock, demandaMock, historialClienteMock, kpisPedidosPorPeriodoMock, materiaCriticaMock, pasosMock, porCaducarMock,
@@ -40,12 +40,7 @@ export class MonitoreoService {
   /** Carga todo el tablero. Se imprime un resumen de las consultas disparadas al entrar a la pantalla. */
   cargar(): void {
     void registrarJsonCifrado('[MONITOREO] JSON:', {
-      consultas: [
-        '/monitoreo/pedidos/kpis', '/monitoreo/productos/ranking', '/monitoreo/ventas',
-        '/monitoreo/pedidos/seguimiento', '/monitoreo/almacen/materia-critica', '/monitoreo/almacen/por-caducar',
-        '/monitoreo/clientes/resenas', '/monitoreo/demanda', '/auditoria', '/monitoreo/clientes/historial',
-        '/monitoreo/proveedores/tiempos', '/monitoreo/pedidos/pasos',
-      ],
+      consultas: Object.values(RUTAS_API.monitoreo),
       periodos: PERIODOS,
     });
 
@@ -53,19 +48,19 @@ export class MonitoreoService {
       forkJoin(PERIODOS.map((p) => this.api.get<T>(ruta, () => mock(p), { periodo: p })));
     const aRecord = <T>(l: T[]): Record<Periodo, T> => ({ hoy: l[0], semana: l[1], mes: l[2] });
 
-    porCadaPeriodo<KpiPedidos>('/monitoreo/pedidos/kpis', (p) => kpisPedidosPorPeriodoMock[p]).subscribe((l) => this.kpis.set(aRecord(l)));
-    porCadaPeriodo<Ranking[]>('/monitoreo/productos/ranking', (p) => rankingMock.map((r) => ({ ...r, ventas: Math.round(r.ventas * FACTOR[p]) })))
+    porCadaPeriodo<KpiPedidos>(RUTAS_API.monitoreo.kpis, (p) => kpisPedidosPorPeriodoMock[p]).subscribe((l) => this.kpis.set(aRecord(l)));
+    porCadaPeriodo<Ranking[]>(RUTAS_API.monitoreo.ranking, (p) => rankingMock.map((r) => ({ ...r, ventas: Math.round(r.ventas * FACTOR[p]) })))
       .subscribe((l) => this.ranking.set(aRecord(l)));
-    porCadaPeriodo<Venta>('/monitoreo/ventas', (p) => ventasPorPeriodoMock[p]).subscribe((l) => this.ventas.set(aRecord(l)));
+    porCadaPeriodo<Venta>(RUTAS_API.monitoreo.ventas, (p) => ventasPorPeriodoMock[p]).subscribe((l) => this.ventas.set(aRecord(l)));
 
-    this.api.get<Tracking[]>('/monitoreo/pedidos/seguimiento', () => trackingMock).subscribe((v) => this.tracking.set(v));
-    this.api.get<[string, number][]>('/monitoreo/almacen/materia-critica', () => materiaCriticaMock).subscribe((v) => this.materiaCritica.set(v));
-    this.api.get<[string, string, string][]>('/monitoreo/almacen/por-caducar', () => porCaducarMock).subscribe((v) => this.porCaducar.set(v));
-    this.api.get<Resena[]>('/monitoreo/clientes/resenas', () => resenasMock).subscribe((v) => this.resenas.set(v));
-    this.api.get<number[][]>('/monitoreo/demanda', () => demandaMock).subscribe((v) => this.demanda.set(v));
-    this.api.get<Bitacora[]>('/auditoria', () => bitacoraMock).subscribe((v) => this.bitacora.set(v));
-    this.api.get<string[][]>('/monitoreo/clientes/historial', () => historialClienteMock).subscribe((v) => this.historialCliente.set(v));
-    this.api.get<[string, string, number, string][]>('/monitoreo/proveedores/tiempos', () => proveedoresTiempoMock).subscribe((v) => this.proveedoresTiempo.set(v));
-    this.api.get<Paso[]>('/monitoreo/pedidos/pasos', () => pasosMock).subscribe((v) => this.pasos.set(v));
+    this.api.get<Tracking[]>(RUTAS_API.monitoreo.seguimiento, () => trackingMock).subscribe((v) => this.tracking.set(v));
+    this.api.get<[string, number][]>(RUTAS_API.monitoreo.materiaCritica, () => materiaCriticaMock).subscribe((v) => this.materiaCritica.set(v));
+    this.api.get<[string, string, string][]>(RUTAS_API.monitoreo.porCaducar, () => porCaducarMock).subscribe((v) => this.porCaducar.set(v));
+    this.api.get<Resena[]>(RUTAS_API.monitoreo.resenas, () => resenasMock).subscribe((v) => this.resenas.set(v));
+    this.api.get<number[][]>(RUTAS_API.monitoreo.demanda, () => demandaMock).subscribe((v) => this.demanda.set(v));
+    this.api.get<Bitacora[]>(RUTAS_API.monitoreo.auditoria, () => bitacoraMock).subscribe((v) => this.bitacora.set(v));
+    this.api.get<string[][]>(RUTAS_API.monitoreo.historialClientes, () => historialClienteMock).subscribe((v) => this.historialCliente.set(v));
+    this.api.get<[string, string, number, string][]>(RUTAS_API.monitoreo.tiemposProveedores, () => proveedoresTiempoMock).subscribe((v) => this.proveedoresTiempo.set(v));
+    this.api.get<Paso[]>(RUTAS_API.monitoreo.pasos, () => pasosMock).subscribe((v) => this.pasos.set(v));
   }
 }

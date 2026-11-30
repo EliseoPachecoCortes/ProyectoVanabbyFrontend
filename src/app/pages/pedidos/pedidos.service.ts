@@ -1,7 +1,7 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, forkJoin, map, tap } from 'rxjs';
+import { Observable, forkJoin, map, tap, throwError } from 'rxjs';
+import { RUTAS_API } from '../../core/api/api.config';
 import { ApiService } from '../../core/api/api.service';
 import { clientesMock, estadosPedidoMock, pedidosMock, prioridadesMock, productosMock } from '../../core/mock/pedidos.mock';
 import {
@@ -49,23 +49,29 @@ export class PedidosService {
   readonly prioridades = signal<string[]>([]);
   readonly cargando = signal(false);
 
-  private idEstado = (n: string) => estadosPedidoMock.find((e) => e.nombreEstado === n)!.estadoPedidoId;
-  private idPrioridad = (n: string) => prioridadesMock.find((p) => p.nombrePrioridad === n)!.prioridadId;
+  // Catálogos tal como los entrega el origen de datos (mock hoy, backend después); de aquí salen los IDs.
+  private readonly catEstados = signal<EstadoPedidoApi[]>([]);
+  private readonly catPrioridades = signal<PrioridadApi[]>([]);
+
+  private idEstado = (n: string) => this.catEstados().find((e) => e.nombreEstado === n)?.estadoPedidoId;
+  private idPrioridad = (n: string) => this.catPrioridades().find((p) => p.nombrePrioridad === n)?.prioridadId;
 
   /** GET /api/operaciones/pedidos (sin backend aún) + GET /api/clientes y /api/productos (reales) + catálogos (mock). */
   cargar(): void {
     this.cargando.set(true);
     forkJoin({
-      pedidos: this.api.get<PedidoApi[]>('/api/operaciones/pedidos', () => pedidosMock.map((p) => ({ ...p }))),
-      clientes: this.api.get<ClienteApi[]>('/api/clientes', () => clientesMock),
-      productos: this.api.get<ProductoApi[]>('/api/productos', () => productosMock),
-      estados: this.api.get<EstadoPedidoApi[]>('/api/catalogos/estados-pedido', () => estadosPedidoMock),
-      prioridades: this.api.get<PrioridadApi[]>('/api/catalogos/prioridades', () => prioridadesMock),
+      pedidos: this.api.get<PedidoApi[]>(RUTAS_API.pedidos.pedidos, () => pedidosMock.map((p) => ({ ...p }))),
+      clientes: this.api.get<ClienteApi[]>(RUTAS_API.pedidos.clientes, () => clientesMock),
+      productos: this.api.get<ProductoApi[]>(RUTAS_API.pedidos.productos, () => productosMock),
+      estados: this.api.get<EstadoPedidoApi[]>(RUTAS_API.pedidos.estados, () => estadosPedidoMock),
+      prioridades: this.api.get<PrioridadApi[]>(RUTAS_API.pedidos.prioridades, () => prioridadesMock),
     }).subscribe({
       next: (d) => {
         this.pedidos.set(d.pedidos.map(aPedido).sort((a, b) => b.id - a.id));
         this.clientes.set(d.clientes.map(aCliente));
         this.productos.set(d.productos.map((p) => ({ id: p.productoId, nombre: p.nombre, precio: Number(p.precio) })));
+        this.catEstados.set(d.estados);
+        this.catPrioridades.set(d.prioridades);
         this.estados.set(d.estados.map((e) => e.nombreEstado));
         this.prioridades.set(d.prioridades.map((p) => p.nombrePrioridad));
         this.cargando.set(false);
@@ -79,42 +85,52 @@ export class PedidosService {
 
   /** POST /api/operaciones/pedidos — ruta real confirmada, aunque el DAO aún no procesa detalles/envío en una sola transacción. */
   crear(f: PedidoForm): Observable<Pedido> {
+    if (this.idPrioridad(f.prioridad) === undefined) return this.prioridadInexistente(f.prioridad);
     const cuerpo = this.aCuerpo(f);
     void registrarJsonCifrado('[PEDIDOS] JSON:', cuerpo);
-    return this.api.post<PedidoApi>('/api/operaciones/pedidos', cuerpo, () => this.aFilaMock(Date.now(), f, 'Pendiente'))
+    return this.api.post<PedidoApi>(RUTAS_API.pedidos.pedidos, cuerpo, () => this.aFilaMock(Date.now(), f, 'Pendiente'))
       .pipe(map(aPedido), tap((p) => this.pedidos.update((l) => [p, ...l])));
   }
 
   /** PUT /api/operaciones/pedidos/:id — TODO backend: no existe todavía. */
   actualizar(id: number, f: PedidoForm): Observable<Pedido> {
+    if (this.idPrioridad(f.prioridad) === undefined) return this.prioridadInexistente(f.prioridad);
     const cuerpo = this.aCuerpo(f);
     void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...cuerpo });
     const estadoPrevio = this.pedidos().find((p) => p.id === id)?.estado ?? 'Pendiente';
-    return this.api.put<PedidoApi>(`/api/operaciones/pedidos/${id}`, cuerpo, () => this.aFilaMock(id, f, estadoPrevio))
+    return this.api.put<PedidoApi>(RUTAS_API.pedidos.pedido(id), cuerpo, () => this.aFilaMock(id, f, estadoPrevio))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
   }
 
   /** PATCH /api/operaciones/pedidos/:id/estado — TODO backend: no existe todavía. */
   cambiarEstado(id: number, estado: string): Observable<Pedido> {
-    const cuerpo = { estadoPedidoId: this.idEstado(estado) };
+    const estadoPedidoId = this.idEstado(estado);
+    if (estadoPedidoId === undefined) return throwError(() => new Error(`El estado «${estado}» no existe en el catálogo.`));
+    const cuerpo = { estadoPedidoId };
     void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...cuerpo });
-    return this.api.patch<PedidoApi>(`/api/operaciones/pedidos/${id}/estado`, cuerpo, () => this.aFilaDesdeActual(id, { estado }))
+    return this.api.patch<PedidoApi>(RUTAS_API.pedidos.estado(id), cuerpo, () => this.aFilaDesdeActual(id, { estado }))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
   }
 
   /** PATCH /api/operaciones/pedidos/:id/prioridad — TODO backend: no existe todavía. */
   cambiarPrioridad(id: number, prioridad: string): Observable<Pedido> {
-    const cuerpo = { prioridadId: this.idPrioridad(prioridad) };
+    const prioridadId = this.idPrioridad(prioridad);
+    if (prioridadId === undefined) return this.prioridadInexistente(prioridad);
+    const cuerpo = { prioridadId };
     void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...cuerpo });
-    return this.api.patch<PedidoApi>(`/api/operaciones/pedidos/${id}/prioridad`, cuerpo, () => this.aFilaDesdeActual(id, { prioridad }))
+    return this.api.patch<PedidoApi>(RUTAS_API.pedidos.prioridad(id), cuerpo, () => this.aFilaDesdeActual(id, { prioridad }))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
   }
 
   /** POST /api/operaciones/pedidos/:id/cancelar — TODO backend: no existe todavía. */
   cancelar(id: number, c: CancelacionForm): Observable<Pedido> {
     void registrarJsonCifrado('[PEDIDOS] JSON:', { id, ...c });
-    return this.api.post<PedidoApi>(`/api/operaciones/pedidos/${id}/cancelar`, c, () => this.aFilaDesdeActual(id, { estado: 'Cancelado', motivoCancelacion: c.motivo, comentarioCancelacion: c.comentario }))
+    return this.api.post<PedidoApi>(RUTAS_API.pedidos.cancelar(id), c, () => this.aFilaDesdeActual(id, { estado: 'Cancelado', motivoCancelacion: c.motivo, comentarioCancelacion: c.comentario }))
       .pipe(map(aPedido), tap((p) => this.reemplazar(p)));
+  }
+
+  private prioridadInexistente(prioridad: string) {
+    return throwError(() => new Error(`La prioridad «${prioridad}» no existe en el catálogo.`));
   }
 
   private reemplazar(p: Pedido) { this.pedidos.update((l) => l.map((x) => (x.id === p.id ? p : x))); }
@@ -132,7 +148,7 @@ export class PedidosService {
     const modalidad: ModalidadPedido = f.modalidad;
     return {
       pedidoId: id, clienteId: f.clienteId, nombreCliente: this.cliente(f.clienteId)?.nombre ?? '',
-      estadoPedidoId: this.idEstado(estado), estadoPedido: estado, prioridadId: this.idPrioridad(f.prioridad), nombrePrioridad: f.prioridad,
+      estadoPedidoId: this.idEstado(estado) ?? 0, estadoPedido: estado, prioridadId: this.idPrioridad(f.prioridad) ?? 0, nombrePrioridad: f.prioridad,
       fechaPedido: new Date().toISOString(), fechaEntregaProgramada: `${f.fecha}T${f.hora}:00`, ventaId: id,
       detalles: f.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, precioUnitario: i.precio })),
       envio: modalidad === 'A domicilio' ? { envioId: id, direccionId: this.cliente(f.clienteId)?.direccionId ?? 0, costoEnvio: COSTO_ENVIO } : null,
@@ -146,7 +162,7 @@ export class PedidosService {
     const prioridad = cambios.prioridad ?? actual?.prioridad ?? 'Normal';
     return {
       pedidoId: id, clienteId: actual?.clienteId ?? 0, nombreCliente: actual?.cliente ?? '',
-      estadoPedidoId: this.idEstado(estado), estadoPedido: estado, prioridadId: this.idPrioridad(prioridad), nombrePrioridad: prioridad,
+      estadoPedidoId: this.idEstado(estado) ?? 0, estadoPedido: estado, prioridadId: this.idPrioridad(prioridad) ?? 0, nombrePrioridad: prioridad,
       fechaPedido: new Date().toISOString(), fechaEntregaProgramada: actual ? `${actual.fecha}T${actual.hora}:00` : null, ventaId: id,
       detalles: actual?.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, precioUnitario: i.precio })) ?? [],
       envio: actual && actual.modalidad === 'A domicilio'

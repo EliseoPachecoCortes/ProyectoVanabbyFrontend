@@ -1,10 +1,9 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { validarCliente } from '../../validaciones';
-import { validarIdentificador } from '../../../core/utils/validaciones';
+import { validarClienteCampos } from '../../validaciones';
+import { mensajeDeErrores, validarIdentificador } from '../../../core/utils/validaciones';
 import {
   CampoClienteFormulario,
   Cliente,
@@ -130,7 +129,7 @@ export class ClienteFormModalComponent {
 
     this.jsonGenerado.set('');
 
-    const error = validarCliente(this.formulario.getRawValue());
+    const error = mensajeDeErrores(validarClienteCampos(this.formulario.getRawValue()));
 
     if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -144,13 +143,13 @@ export class ClienteFormModalComponent {
       const direccionActual = direccionCliente(clienteActual);
 
       if (!validarIdentificador(clienteActual.cliente_id)) {
-        this.mensaje.set('El identificador del cliente no es valido.');
+        this.mensaje.set('El identificador del cliente no es válido.');
         return;
       }
 
       if (direccionActual?.direccion_id != null &&
           !validarIdentificador(direccionActual.direccion_id)) {
-        this.mensaje.set('El identificador de la direccion no es valido.');
+        this.mensaje.set('El identificador de la direccion no es válido.');
         return;
       }
     }

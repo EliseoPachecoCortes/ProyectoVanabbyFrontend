@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { CancelacionForm, MOTIVOS_CANCELACION, Pedido } from '../../../core/models/pedidos.models';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
 
-import { validarCancelacion } from '../validaciones';
+import { validarCancelacionCampos } from '../validaciones';
+import { mensajeDeErrores } from '../../../core/utils/validaciones';
 
 @Component({ selector: 'app-cancelar-pedido-modal', imports: [FormsModule, VbModalComponent], templateUrl: './cancelar-pedido-modal.component.html' })
 export class CancelarPedidoModalComponent {
@@ -22,7 +23,7 @@ export class CancelarPedidoModalComponent {
       comentario: this.comentario.trim()
     };
 
-    const error = validarCancelacion(this.pedido(), datos);
+    const error = mensajeDeErrores(validarCancelacionCampos(this.pedido(), datos));
     this.error.set(error);
 
     if (error) return;

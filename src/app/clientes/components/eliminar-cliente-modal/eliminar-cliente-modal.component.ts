@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { finalize } from 'rxjs';
@@ -43,7 +42,7 @@ export class EliminarClienteModalComponent {
 
     if (!validarIdentificador(cliente.cliente_id)) {
       this.jsonGenerado.set('');
-      this.mensaje.set('El identificador del cliente no es valido.');
+      this.mensaje.set('El identificador del cliente no es válido.');
       return;
     }
 

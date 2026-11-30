@@ -1,85 +1,80 @@
+import { EnvioFormulario } from './models/envio.model';
+
 import {
+  Errores,
+  LIMITES,
+  excede,
+  primerError,
+  validarCampo,
   validarIdentificador,
-  validarDecimal,
+  validarImporte,
   validarFechaHora,
+  validarObligatorio,
   validarTexto,
 } from '../core/utils/validaciones';
 
-interface DatosEnvio {
-  envio_id: string;
-  pedido_id: string;
-  direccion_id: string;
-  empleado_id: string;
-  costo_envio: string | number;
-  fecha_salida: string;
-  fecha_entrega_real: string;
-  notas: string;
+const vacio = (valor: unknown): boolean => valor === '' || valor === null || valor === undefined;
+
+export function validarEnvioCampos(d: EnvioFormulario, editando: boolean): Errores {
+  const e: Errores = {};
+
+  validarCampo(e, 'envio_id',
+    [editando && !validarIdentificador(d.envio_id), 'El identificador del envío no es válido.']);
+
+  validarCampo(e, 'pedido_id',
+    [!validarIdentificador(d.pedido_id), 'El pedido es obligatorio: selecciona un pedido válido.']);
+
+  validarCampo(e, 'direccion_id',
+    [!validarIdentificador(d.direccion_id), 'La dirección es obligatoria: selecciona una dirección válida.']);
+
+  validarCampo(e, 'empleado_id',
+    [!!d.empleado_id && !validarIdentificador(d.empleado_id), 'El empleado seleccionado no es válido.']);
+
+  validarCampo(e, 'costo_envio',
+    [!vacio(d.costo_envio) && !validarImporte(d.costo_envio),
+      'El costo debe ser no negativo, con hasta dos decimales y un valor razonable.']);
+
+  validarCampo(e, 'fecha_salida',
+    [!!d.fecha_salida && !validarFechaHora(d.fecha_salida), 'La fecha de salida no es válida.']);
+
+  validarCampo(e, 'fecha_entrega_real',
+    [!!d.fecha_entrega_real && !validarFechaHora(d.fecha_entrega_real), 'La fecha de entrega no es válida.'],
+    [!!d.fecha_entrega_real && !d.fecha_salida, 'Registra primero la fecha de salida.'],
+    [!!d.fecha_entrega_real && d.fecha_entrega_real < d.fecha_salida, 'La entrega no puede ser anterior a la salida.']);
+
+  validarCampo(e, 'notas',
+    [validarObligatorio(d.notas) && !validarTexto(d.notas), 'Las notas contienen caracteres no permitidos.'],
+    [excede(d.notas, LIMITES.notas), `Las notas no deben superar los ${LIMITES.notas} caracteres.`]);
+
+  return e;
 }
 
-export function validarEnvio(datos: DatosEnvio, editando: boolean): string {
+export function validarEnvio(datos: EnvioFormulario, editando: boolean): string {
+  return primerError(validarEnvioCampos(datos, editando));
+}
 
-  if (editando && !validarIdentificador(datos.envio_id)) {
-    return 'El identificador del envio no es valido.';
-  }
+export function validarEstadoEnvioCampos(
+  id: unknown,
+  datos: { estado: string; notas: string }
+): Errores {
+  const e: Errores = {};
 
-  if (!validarIdentificador(datos.pedido_id)) {
-    return 'Selecciona un pedido valido.';
-  }
+  validarCampo(e, 'envio_id',
+    [!validarIdentificador(id), 'El identificador del envío no es válido.']);
 
-  if (!validarIdentificador(datos.direccion_id)) {
-    return 'Selecciona una direccion valida.';
-  }
+  validarCampo(e, 'estado',
+    [!['Pendiente', 'En camino', 'Entregado'].includes(datos.estado), 'El estado es obligatorio: selecciona un estado válido.']);
 
-  if (datos.empleado_id && !validarIdentificador(datos.empleado_id)) {
-    return 'El empleado seleccionado no es valido.';
-  }
+  validarCampo(e, 'notas',
+    [validarObligatorio(datos.notas) && !validarTexto(datos.notas), 'Las notas contienen caracteres no permitidos.'],
+    [excede(datos.notas, LIMITES.notas), `Las notas no deben superar los ${LIMITES.notas} caracteres.`]);
 
-  if (datos.costo_envio !== '' && datos.costo_envio != null &&
-      (!validarDecimal(datos.costo_envio) ||
-       !/^[0-9]+(\.[0-9]{1,2})?$/.test(String(datos.costo_envio)))) {
-    return 'El costo debe ser no negativo y tener hasta dos decimales.';
-  }
-
-  if (datos.fecha_salida && !validarFechaHora(datos.fecha_salida)) {
-    return 'La fecha de salida no es valida.';
-  }
-
-  if (datos.fecha_entrega_real && !validarFechaHora(datos.fecha_entrega_real)) {
-    return 'La fecha de entrega no es valida.';
-  }
-
-  if (datos.fecha_entrega_real && !datos.fecha_salida) {
-    return 'Registra primero la fecha de salida.';
-  }
-
-  if (datos.fecha_entrega_real &&
-      datos.fecha_entrega_real < datos.fecha_salida) {
-    return 'La entrega no puede ser anterior a la salida.';
-  }
-
-  if (datos.notas && !validarTexto(datos.notas)) {
-    return 'Las notas contienen caracteres no permitidos.';
-  }
-
-  return '';
+  return e;
 }
 
 export function validarEstadoEnvio(
   id: unknown,
   datos: { estado: string; notas: string }
 ): string {
-
-  if (!validarIdentificador(id)) {
-    return 'El identificador del envio no es valido.';
-  }
-
-  if (!['Pendiente', 'En camino', 'Entregado'].includes(datos.estado)) {
-    return 'Selecciona un estado valido.';
-  }
-
-  if (datos.notas && !validarTexto(datos.notas)) {
-    return 'Las notas contienen caracteres no permitidos.';
-  }
-
-  return '';
+  return primerError(validarEstadoEnvioCampos(id, datos));
 }

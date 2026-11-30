@@ -11,3 +11,6 @@ export type Permiso = (typeof PERMISOS)[number];
 /** Rol según vanabby.rol: ADMINISTRADOR, REPOSTERO, CAJERO, REPARTIDOR. */
 export interface Usuario { id: number; nombre: string; rol: string; permisos: string[]; }
 export interface LoginRespuesta { token: string; usuario: Usuario; }
+
+/** Cuerpo de la petición de inicio de sesión (POST RUTAS_API.auth.login). Campos pendientes de confirmar con el contrato. */
+export interface CredencialesLogin { nombre_usuario: string; clave: string; }

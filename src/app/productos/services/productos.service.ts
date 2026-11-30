@@ -1,71 +1,56 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, map } from 'rxjs';
+import { OPCIONES_HTTP, OPCIONES_HTTP_ESCRITURA, RUTAS_API, urlApi } from '../../core/api/api.config';
+import {
+  RespuestaOperacion,
+  convertirError,
+  extraerLista,
+  limpiarFormData,
+  normalizarOperacion,
+} from '../../core/api/respuesta';
 import { Categoria, Identificador, Producto } from '../models/producto.model';
 
+/**
+ * Productos y categorías. Las rutas salen de RUTAS_API.productos (core/api/api.config.ts).
+ * Alta y edición se envían como FormData (multipart) porque incluyen la imagen.
+ */
 @Injectable({ providedIn: 'root' })
 export class ProductosService {
   private readonly http = inject(HttpClient);
-  private readonly apiProductos = '/api/productos';
-  private readonly apiCategorias = '/api/categorias';
+  private readonly rutas = RUTAS_API.productos;
 
   listarProductos(): Observable<Producto[]> {
-    return this.http.get<unknown>(this.apiProductos, { withCredentials: true }).pipe(
-      map((datos) => {
-        if (!Array.isArray(datos)) {
-          throw new Error('El servidor devolvió un catálogo inválido.');
-        }
-        return datos as Producto[];
-      }),
-      catchError((error: unknown) => this.convertirError(error)),
+    return this.http.get<unknown>(urlApi(this.rutas.base), OPCIONES_HTTP).pipe(
+      map((datos) => extraerLista<Producto>(datos, 'El servidor devolvió un catálogo inválido.')),
+      catchError((error: unknown) => convertirError(error)),
     );
   }
 
   listarCategorias(): Observable<Categoria[]> {
-    return this.http.get<unknown>(this.apiCategorias, { withCredentials: true }).pipe(
-      map((datos) => {
-        if (!Array.isArray(datos)) {
-          throw new Error('El servidor devolvió categorías inválidas.');
-        }
-        return datos as Categoria[];
-      }),
-      catchError((error: unknown) => this.convertirError(error)),
+    return this.http.get<unknown>(urlApi(this.rutas.categorias), OPCIONES_HTTP).pipe(
+      map((datos) => extraerLista<Categoria>(datos, 'El servidor devolvió categorías inválidas.')),
+      catchError((error: unknown) => convertirError(error)),
     );
   }
 
-  guardar(datos: FormData, productoId?: Identificador): Observable<unknown> {
-    const opciones = { withCredentials: true };
-    if (productoId !== undefined) {
-      const ruta = `${this.apiProductos}/${encodeURIComponent(String(productoId))}`;
-      return this.http.put(ruta, datos, opciones).pipe(
-        catchError((error: unknown) => this.convertirError(error)),
-      );
-    }
+  guardar(datos: FormData, productoId?: Identificador): Observable<RespuestaOperacion> {
+    const cuerpo = limpiarFormData(datos);
 
-    return this.http.post(this.apiProductos, datos, opciones).pipe(
-      catchError((error: unknown) => this.convertirError(error)),
+    const peticion = productoId !== undefined
+      ? this.http.put<unknown>(urlApi(this.rutas.porId(productoId)), cuerpo, OPCIONES_HTTP_ESCRITURA)
+      : this.http.post<unknown>(urlApi(this.rutas.base), cuerpo, OPCIONES_HTTP_ESCRITURA);
+
+    return peticion.pipe(
+      map((respuesta) => normalizarOperacion(respuesta)),
+      catchError((error: unknown) => convertirError(error)),
     );
   }
 
-  eliminar(productoId: Identificador): Observable<unknown> {
-    const ruta = `${this.apiProductos}/${encodeURIComponent(String(productoId))}`;
-    return this.http.delete(ruta, { withCredentials: true }).pipe(
-      catchError((error: unknown) => this.convertirError(error)),
+  eliminar(productoId: Identificador): Observable<RespuestaOperacion> {
+    return this.http.delete<unknown>(urlApi(this.rutas.porId(productoId)), OPCIONES_HTTP_ESCRITURA).pipe(
+      map((respuesta) => normalizarOperacion(respuesta)),
+      catchError((error: unknown) => convertirError(error)),
     );
-  }
-
-  private convertirError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const mensajeBackend = error.error && typeof error.error === 'object'
-        ? (error.error as { mensaje?: unknown }).mensaje
-        : null;
-      return throwError(() => new Error(
-        typeof mensajeBackend === 'string'
-          ? mensajeBackend
-          : `El servidor respondió con el código ${error.status}.`,
-      ));
-    }
-
-    return throwError(() => error instanceof Error ? error : new Error('Ocurrió un error inesperado.'));
   }
 }

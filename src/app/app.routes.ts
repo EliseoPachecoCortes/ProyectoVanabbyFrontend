@@ -61,6 +61,6 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/http/http.page').then((m) => m.HttpPage),
     title: 'Estado HTTP | Repostería Vanabby',
   },
-  { path: '', pathMatch: 'full', redirectTo: 'inicio' },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: '**', redirectTo: 'inicio' },
 ];

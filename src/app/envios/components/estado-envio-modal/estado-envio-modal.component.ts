@@ -1,10 +1,10 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../../core/utils/cifrado';
 import { Component, ElementRef, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Envio, EstadoEnvio, textoEnvio } from '../../models/envio.model';
 
-import { validarEstadoEnvio } from '../../validaciones';
+import { validarEstadoEnvioCampos } from '../../validaciones';
+import { mensajeDeErrores } from '../../../core/utils/validaciones';
 
 interface FormularioEstado {
   estado: FormControl<EstadoEnvio>;
@@ -44,10 +44,10 @@ export class EstadoEnvioModalComponent {
   guardar(): void {
     this.jsonGenerado.set('');
 
-    const error = validarEstadoEnvio(
+    const error = mensajeDeErrores(validarEstadoEnvioCampos(
       this.envio()?.envio_id,
       this.formulario.getRawValue()
-    );
+    ));
 
     if (error || this.formulario.invalid) {
       this.formulario.markAllAsTouched();

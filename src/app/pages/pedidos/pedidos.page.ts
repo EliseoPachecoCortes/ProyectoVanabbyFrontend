@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Component, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
@@ -58,9 +57,8 @@ export class PedidosPage implements OnInit {
         p.estado === 'Cancelado' ||
         valor === 'Cancelado' ||
         !this.svc.estados().includes(valor) ||
-        !estadoDisponible(valor) ||
-        !prioridadDisponible(p.prioridad)) {
-      this.v.toast('El cambio de estado no es valido.', 'error');
+        !prioridadDisponible(p.prioridad, this.svc.prioridades())) {
+      this.v.toast('El cambio de estado no es válido.', 'error');
       return;
     }
 
@@ -74,9 +72,8 @@ export class PedidosPage implements OnInit {
         !validarIdentificador(p.id) ||
         p.estado === 'Cancelado' ||
         !this.svc.prioridades().includes(valor) ||
-        !prioridadDisponible(valor) ||
-        !estadoDisponible(p.estado)) {
-      this.v.toast('El cambio de prioridad no es valido.', 'error');
+        !estadoDisponible(p.estado, this.svc.estados())) {
+      this.v.toast('El cambio de prioridad no es válido.', 'error');
       return;
     }
 
@@ -88,20 +85,23 @@ export class PedidosPage implements OnInit {
 
   guardar(editando: Pedido | null, f: PedidoForm) {
     if (!this.auth.tiene('PEDIDOS_GESTIONAR') ||
-        !prioridadDisponible(f.prioridad) ||
+        !prioridadDisponible(f.prioridad, this.svc.prioridades()) ||
         (editando && (!validarIdentificador(editando.id) ||
                       editando.estado === 'Cancelado' ||
-                      !estadoDisponible(editando.estado)))) {
+                      !estadoDisponible(editando.estado, this.svc.estados())))) {
       this.v.toast('No es posible guardar el pedido.', 'error');
       return;
     }
 
     const peticion = editando ? this.svc.actualizar(editando.id, f) : this.svc.crear(f);
-    peticion.subscribe((p) => {
-      this.formPedido.set(null);
-      this.v.toast(editando
-        ? `Pedido ${p.folio} actualizado correctamente. Total: ${this.v.moneda(p.total)}.`
-        : `Pedido ${p.folio} registrado correctamente. Total: ${this.v.moneda(p.total)}.`, editando ? 'actualizar' : 'crear');
+    peticion.subscribe({
+      next: (p) => {
+        this.formPedido.set(null);
+        this.v.toast(editando
+          ? `Pedido ${p.folio} actualizado correctamente. Total: ${this.v.moneda(p.total)}.`
+          : `Pedido ${p.folio} registrado correctamente. Total: ${this.v.moneda(p.total)}.`, editando ? 'actualizar' : 'crear');
+      },
+      error: (e: unknown) => this.v.toast(e instanceof Error ? e.message : 'No es posible guardar el pedido.', 'error'),
     });
   }
 
@@ -109,11 +109,14 @@ export class PedidosPage implements OnInit {
     const error = validarCancelacion(p, c);
 
     if (!this.auth.tiene('PEDIDOS_GESTIONAR') || error ||
-        !prioridadDisponible(p.prioridad)) {
+        !prioridadDisponible(p.prioridad, this.svc.prioridades())) {
       this.v.toast(error || 'No es posible cancelar el pedido.', 'error');
       return;
     }
 
-    this.svc.cancelar(p.id, c).subscribe(() => { this.cancelando.set(null); this.v.toast(`Pedido ${p.folio} cancelado correctamente.`, 'eliminar'); });
+    this.svc.cancelar(p.id, c).subscribe({
+      next: () => { this.cancelando.set(null); this.v.toast(`Pedido ${p.folio} cancelado correctamente.`, 'eliminar'); },
+      error: (e: unknown) => this.v.toast(e instanceof Error ? e.message : 'No es posible cancelar el pedido.', 'error'),
+    });
   }
 }

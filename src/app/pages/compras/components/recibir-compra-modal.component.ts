@@ -1,6 +1,7 @@
 import { Component, OnInit, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { validarRecepcion } from '../validaciones';
+import { validarRecepcionCampos } from '../validaciones';
+import { mensajeDeErrores } from '../../../core/utils/validaciones';
 import { Compra, RecepcionLinea } from '../../../core/models/compras.models';
 import { VbModalComponent } from '../../../shared/ui/vb-modal.component';
 
@@ -50,7 +51,7 @@ export class RecibirCompraModalComponent implements OnInit {
   readonly error = signal('');
 
   guardar() {
-    const error = validarRecepcion(this.compra(), this.lineas);
+    const error = mensajeDeErrores(validarRecepcionCampos(this.compra(), this.lineas));
     this.error.set(error);
 
     if (error) return;

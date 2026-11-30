@@ -3,6 +3,6 @@
  * usarMock = false -> los servicios llaman a la API REST en `apiUrl` (que consulta PostgreSQL).
  */
 export const environment = {
-  usarMock: true,
-  apiUrl: 'http://localhost:3000/api',
+  usarMock: false,
+  apiUrl: 'https://proyectovanabbybackend.onrender.com/api',
 };

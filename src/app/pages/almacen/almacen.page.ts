@@ -1,4 +1,3 @@
-// K.I.S.S: Keep on simple stupid
 import { registrarJsonCifrado } from '../../core/utils/cifrado';
 import { Component, OnDestroy, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
 import { BootstrapCssService } from '../../core/bootstrap-css.service';
@@ -82,7 +81,7 @@ export class AlmacenPage implements OnInit, OnDestroy {
 
   confirmarEliminar(i: Insumo) {
     if (!validarIdentificador(i.id)) {
-      this.v.toast('El identificador del insumo no es valido.', 'error');
+      this.v.toast('El identificador del insumo no es válido.', 'error');
       return;
     }
 

@@ -39,6 +39,7 @@
                 class="form-control login-input"
                 placeholder="Nombre del Usuario"
                 autocomplete="username"
+                [disabled]="cargando()"
                 required
             >
 
@@ -53,6 +54,7 @@
                 class="form-control login-input login-password"
                 placeholder="Contraseña"
                 autocomplete="current-password"
+                [disabled]="cargando()"
                 required
             >
 
@@ -60,7 +62,7 @@
                 Recuperar contraseña
             </a>
 
-            <button type="submit" class="btn login-button">
+            <button type="submit" class="btn login-button" [disabled]="cargando()">
 
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -78,7 +80,7 @@
                     />
                 </svg>
 
-                <span>Ingresar</span>
+                <span>{{ cargando() ? 'Ingresando...' : 'Ingresar' }}</span>
 
             </button>
 
